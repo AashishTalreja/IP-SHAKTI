@@ -27,6 +27,9 @@ import re
 from typing import Optional
 
 import math
+import collections
+
+import numpy as np
 from langchain_chroma import Chroma
 
 # Shared normalized embeddings shim (L2-normalizes all vectors, asserts norm~1 at startup)
@@ -35,8 +38,11 @@ from services.embeddings import FastEmbedEmbeddings
 
 # ── Configuration (all tunable via .env without code changes) ──────────────────
 
+# Keep the vector store OUT of OneDrive/Dropbox-synced folders: sync clients lock
+# files mid-write and Chroma's HNSW files silently fail to persist (this is what
+# corrupted the earlier index). Set CHROMA_DB_DIR in .env to a local path.
 CHROMA_DB_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "chroma_db")
+    os.getenv("CHROMA_DB_DIR") or os.path.join(os.path.dirname(__file__), "..", "..", "chroma_db")
 )
 REGISTRY_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "registry.json")
@@ -54,9 +60,12 @@ COLLECTION_SUFFIX: str = os.getenv("COLLECTION_SUFFIX", "_v2")
 # HIGH_CONFIDENCE_FLOOR: if top-1 >= this, skip the margin check entirely.
 #   Calibration data (fix.txt): e5-large cosine sits ~0.82-0.90 relevant vs
 #   ~0.72-0.78 unrelated, so 0.84 is solidly in the relevant zone.
-SIMILARITY_FLOOR: float = float(os.getenv("SIMILARITY_FLOOR", "0.82"))
+# Recalibrated for the v4 index (contextual chunk headers) with eval/calibrate_gate.py,
+# whose queries are disjoint from the golden test set: in-scope top-1 >= 0.830,
+# off-topic <= 0.798.
+SIMILARITY_FLOOR: float = float(os.getenv("SIMILARITY_FLOOR", "0.815"))
 SCORE_MARGIN: float = float(os.getenv("SCORE_MARGIN", "0.05"))
-HIGH_CONFIDENCE_FLOOR: float = float(os.getenv("HIGH_CONFIDENCE_FLOOR", "0.84"))
+HIGH_CONFIDENCE_FLOOR: float = float(os.getenv("HIGH_CONFIDENCE_FLOOR", "0.825"))
 # Legacy aliases so existing env vars still work.
 SIMILARITY_THRESHOLD: float = SIMILARITY_FLOOR
 MIN_RELEVANT_CHUNKS: int = int(os.getenv("MIN_RELEVANT_CHUNKS", "2"))
@@ -79,11 +88,17 @@ _national: Optional[Chroma] = None
 _international: Optional[Chroma] = None
 
 
+_embeddings: Optional[FastEmbedEmbeddings] = None
+
+
 def _build_collection(name: str) -> Chroma:
-    embeddings = FastEmbedEmbeddings(model_name=EMBEDDING_MODEL)
+    # One model instance shared by both collections (e5-large is ~2 GB in memory).
+    global _embeddings
+    if _embeddings is None:
+        _embeddings = FastEmbedEmbeddings(model_name=EMBEDDING_MODEL)
     col = Chroma(
         collection_name=name,
-        embedding_function=embeddings,
+        embedding_function=_embeddings,
         persist_directory=CHROMA_DB_DIR,
         collection_metadata={"hnsw:space": "cosine"},
     )
@@ -254,7 +269,245 @@ def _has_section_anchor(chunks: list[dict], task_question: str, query_act: Optio
     return False
 
 
+# ── Registry cache ─────────────────────────────────────────────────────────────
+
+_registry_cache: dict = {"mtime": None, "data": {}}
+
+
+def _load_registry() -> dict:
+    """registry.json, re-read only when the file changes (was re-read on every query)."""
+    try:
+        mtime = os.path.getmtime(REGISTRY_PATH)
+    except OSError:
+        return {}
+    if _registry_cache["mtime"] != mtime:
+        try:
+            with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
+                _registry_cache["data"] = json.load(f)
+            _registry_cache["mtime"] = mtime
+        except (OSError, json.JSONDecodeError):
+            pass
+    return _registry_cache["data"]
+
+
+def _corpus_folder(entry: dict) -> str:
+    """'Corpus/national/ayush/acts/...' -> 'ayush'."""
+    parts = (entry.get("source_pdf_path") or "").split("/")
+    return parts[2] if len(parts) > 2 else ""
+
+
+# ── Scope: which documents a task's domains point at ──────────────────────────
+# Derived from the Corpus folder layout instead of hard-coded act names, so a
+# newly ingested act (or a renamed one) is picked up automatically.
+
+_DOMAIN_FOLDERS: dict[str, dict[str, set[str]]] = {
+    "national": {
+        "patent": {"patents", "trademarks", "copyright"},
+        "biodiversity": {"biodiversity"},
+        "regulatory": {"ayush", "food_fssai", "general"},
+    },
+    "international": {
+        "patent": {"patents", "trademarks", "wipo", "wto"},
+        "international_ip": {"patents", "trademarks", "wipo", "wto"},
+        "biodiversity": {"biodiversity", "wipo"},
+        "regulatory": {"food"},
+    },
+}
+
+# Regulatory folder that governs each formulation category.
+_CATEGORY_FOLDERS: dict[str, set[str]] = {
+    "cosmetic": {"ayush"},
+    "ayurveda_aahar": {"food_fssai"},
+    "classical": {"ayush"},
+    "phytopharmaceutical": {"ayush"},
+    "proprietary": {"ayush"},
+    "new_drug": {"ayush"},
+}
+
+# Short names people use for acts in questions → registry act_name.
+_ACT_ALIASES: dict[str, str] = {
+    "patents act": "Patents Act 1970",
+    "patent act": "Patents Act 1970",
+    "trade marks act": "Trade Marks Act 1999",
+    "trademarks act": "Trade Marks Act 1999",
+    "trade mark act": "Trade Marks Act 1999",
+    "geographical indications": "Geographical Indications Of Goods Act 1999",
+    "gi act": "Geographical Indications Of Goods Act 1999",
+    "copyright act": "Copyright Act 1957",
+    "designs act": "Design Act",
+    "design act": "Design Act",
+    "biological diversity act": "Biological Diversity Act",
+    "biodiversity act": "Biological Diversity Act",
+    "biological diversity rules": "Biological Diversity Rules",
+    "plant varieties": "Protection Of Plant Varieties And Farmers Rights Act",
+    "drugs and cosmetics act": "Drugs And Cosmetics Act 1940",
+    "drugs and cosmetics rules": "Drugs and Cosmetics Rules, 1945",
+    "drugs rules": "Drugs and Cosmetics Rules, 1945",
+    "schedule t": "Drugs and Cosmetics Rules, 1945",
+    "magic remedies": "Drugs And Magic Remedies Act 1954",
+    "food safety and standards act": "Food Safety And Standards Act",
+    "ayurveda aahara": "Food Safety And Standards Ayurveda Aahara Regulations 2022",
+    "nutraceutical": "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021",
+    "trips": "Trips Agreement",
+    "patent cooperation treaty": "Patent Cooperation Treaty 1970",
+    "pct": "Patent Cooperation Treaty 1970",
+    "budapest": "Budapest Treaty",
+    "convention on biological diversity": "Convention Of Biological Diversity 1992",
+    "cbd": "Convention Of Biological Diversity 1992",
+    "nagoya": "Nagoya Protocol On Access And Benefit Sharing",
+    "madrid": "Madrid Agreement Protocol",
+    "hague agreement": "Geneva Act 1999",
+    "geneva act": "Geneva Act 1999",
+    "gratk": "WIPO Treaty on Genetic Resources and Associated Traditional Knowledge",
+    "genetic resources and associated traditional knowledge": "WIPO Treaty on Genetic Resources and Associated Traditional Knowledge",
+    "dshea": "Dietary Supplement Health And Education Act 1994",
+    "dietary supplement health": "Dietary Supplement Health And Education Act 1994",
+    # Hindi
+    "पेटेंट अधिनियम": "Patents Act 1970",
+    "जैव विविधता": "Biological Diversity Act",
+    "जैविक विविधता": "Biological Diversity Act",
+    "भौगोलिक संकेत": "Geographical Indications Of Goods Act 1999",
+    "औषधि और प्रसाधन": "Drugs And Cosmetics Act 1940",
+    "जादुई उपचार": "Drugs And Magic Remedies Act 1954",
+}
+
+
+def mentioned_acts(query: str) -> set[str]:
+    q = (query or "").lower()
+    return {act for alias, act in _ACT_ALIASES.items() if re.search(rf"(?<![a-z]){re.escape(alias)}(?![a-z])", q)}
+
+
+def _scope_doc_ids(jurisdiction: str, domains: Optional[list[str]], formulation_category: Optional[str]) -> set[str]:
+    folders: set[str] = set()
+    for d in domains or []:
+        folders |= _DOMAIN_FOLDERS.get(jurisdiction, {}).get(d, set())
+    if jurisdiction == "national" and formulation_category in _CATEGORY_FOLDERS and "regulatory" in (domains or []):
+        folders |= _CATEGORY_FOLDERS[formulation_category]
+    if not folders:
+        return set()
+    return {
+        doc_id for doc_id, e in _load_registry().items()
+        if e.get("jurisdiction") == jurisdiction and _corpus_folder(e) in folders
+    }
+
+
+# ── Lexical (BM25) index, built lazily per jurisdiction ───────────────────────
+
+_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+_BM25_STOP = frozenset(
+    "the of and or to a an in on for by is are be any such as with which that this under from what does do "
+    "how can i my we our it its shall may".split()
+)
+
+
+def _tokenize(text: str) -> list[str]:
+    return [t for t in _TOKEN_RE.findall((text or "").lower()) if t not in _BM25_STOP]
+
+
+class _BM25:
+    def __init__(self, ids: list[str], docs: list[str], metas: list[dict], k1: float = 1.5, b: float = 0.75):
+        self.ids, self.docs, self.metas = ids, docs, metas
+        self.k1, self.b = k1, b
+        self.tfs = [collections.Counter(_tokenize(d)) for d in docs]
+        self.lens = [sum(tf.values()) for tf in self.tfs]
+        self.avglen = (sum(self.lens) / len(self.lens)) if self.lens else 1.0
+        df = collections.Counter(t for tf in self.tfs for t in tf)
+        n = len(docs)
+        self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
+
+    def top(self, query: str, n: int, allowed: Optional[set[str]] = None) -> list[int]:
+        q = [t for t in _tokenize(query) if t in self.idf]
+        if not q:
+            return []
+        scores = []
+        for i, tf in enumerate(self.tfs):
+            if allowed is not None and self.metas[i].get("document_id") not in allowed:
+                continue
+            s = 0.0
+            norm = self.k1 * (1 - self.b + self.b * self.lens[i] / self.avglen)
+            for t in q:
+                f = tf.get(t)
+                if f:
+                    s += self.idf[t] * f * (self.k1 + 1) / (f + norm)
+            if s > 0:
+                scores.append((s, i))
+        scores.sort(reverse=True)
+        return [i for _, i in scores[:n]]
+
+
+_bm25: dict[str, _BM25] = {}
+_bm25_lock = _threading.Lock()
+
+
+def _get_bm25(jurisdiction: str, collection: Chroma) -> _BM25:
+    if jurisdiction not in _bm25:
+        with _bm25_lock:
+            if jurisdiction not in _bm25:
+                got = collection._collection.get(where={"is_latest_consolidated": True}, include=["documents", "metadatas"])
+                _bm25[jurisdiction] = _BM25(got["ids"], got["documents"] or [], got["metadatas"] or [])
+    return _bm25[jurisdiction]
+
+
+# ── Section / article anchors ─────────────────────────────────────────────────
+
+_REF_RE = re.compile(r"(?:section|sec\.|article|art\.|rule|धारा|अनुच्छेद)\s*([0-9]+[a-z]?(?:-[a-z])?)\s*(?:\(\s*([0-9a-z]+)\s*\))?", re.IGNORECASE)
+
+
+def _query_refs(query: str) -> list[tuple[str, Optional[str]]]:
+    return [(m.group(1).lower().replace("-", ""), (m.group(2) or "").lower() or None) for m in _REF_RE.finditer(query or "")]
+
+
+def _label_base(label: str) -> Optional[str]:
+    m = re.search(r"(?:section|article|rule|regulation)\s+([0-9]+[a-z]?)", label or "", re.IGNORECASE)
+    if m:
+        return m.group(1).lower()
+    m = re.match(r"^\s*([0-9]+[a-z]?)\b", label or "")
+    return m.group(1).lower() if m else None
+
+
+def _anchor_score(meta: dict, content: str, refs: list[tuple[str, Optional[str]]], acts: set[str]) -> float:
+    """1.0 for act+section+clause match, 0.6 for act+section, 0 otherwise."""
+    if not refs:
+        return 0.0
+    if acts and meta.get("act_name") not in acts:
+        return 0.0
+    base = _label_base(meta.get("section_or_article", ""))
+    best = 0.0
+    for num, clause in refs:
+        if base != num:
+            continue
+        if clause and re.search(rf"\(\s*{re.escape(clause)}\s*\)", content or "", re.IGNORECASE):
+            return 1.0
+        best = max(best, 0.6)
+    return best
+
+
+# ── Optional cross-encoder reranker ───────────────────────────────────────────
+
+RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "")
+_reranker = None
+
+
+def _rerank_scores(query: str, texts: list[str]) -> Optional[list[float]]:
+    global _reranker
+    if not RERANKER_MODEL:
+        return None
+    try:
+        if _reranker is None:
+            from sentence_transformers import CrossEncoder
+            _reranker = CrossEncoder(RERANKER_MODEL, max_length=512)
+        return [float(s) for s in _reranker.predict([(query, t) for t in texts])]
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning("Reranker unavailable (%s); keeping fused order.", e)
+        return None
+
+
 # ── Core retrieval ─────────────────────────────────────────────────────────────
+
+RRF_K = 60
+CANDIDATES = int(os.getenv("RETRIEVAL_CANDIDATES", "30"))
+
 
 def retrieve(
     query: str,
@@ -264,169 +517,89 @@ def retrieve(
     k: int = DEFAULT_K,
 ) -> list[dict]:
     """
-    Query the correct Chroma collection.
+    Hybrid retrieval over the jurisdiction's current collection.
 
-    Returns list[ChunkResult] dicts. Each dict contains:
-      chunk_id, document_id, content, metadata (full), similarity (0–1)
+    Four ranked lists are fused with reciprocal-rank fusion:
+      dense (whole collection), dense (in-scope documents), BM25 (whole), BM25 (in-scope).
+    "In scope" = documents whose corpus folder matches the task's domains, or acts
+    named in the query. Scope is a boost, never a hard filter, so a mislabelled
+    domain from the supervisor can't hide the right statute. Chunks matching a
+    requested section/article number of a named act are pinned to the top.
 
-    The document_id field is the stable ingestion-time hash that maps
-    to the registry entry — never expose source_pdf_path from here.
+    Every returned chunk carries its true cosine similarity to the query, which
+    the evidence gate (is_sufficient_coverage) uses.
     """
     if jurisdiction not in {"national", "international"}:
         raise ValueError(f"Jurisdiction must be 'national' or 'international', got: {jurisdiction}")
 
-    collection = (
-        _get_national() if jurisdiction == "national" else _get_international()
-    )
-    
-    primary_acts = set()
-    boundary_acts = set()
-    
-    if jurisdiction == "national":
-        IP_ACTS = ["Patents Act 1970", "Trade Marks Act 1999", "Geographical Indications Of Goods Act 1999", "Design Act", "Copyright Act 1957", "Protection Of Plant Varieties And Farmers Rights Act"]
-        for d in (domains or []):
-            if d == "patent":
-                primary_acts.update(IP_ACTS)
-            elif d == "biodiversity":
-                primary_acts.update(["Biological Diversity Act"])
-            elif d == "regulatory" and formulation_category:
-                if formulation_category == "cosmetic":
-                    primary_acts.update(["Drugs And Cosmetics Act 1940", "Drugs And Magic Remedies Act 1954"])
-                    boundary_acts.update(["Food Safety And Standards Act"])
-                elif formulation_category == "ayurveda_aahar":
-                    primary_acts.update(["Food Safety And Standards Act"])
-                    boundary_acts.update(["Drugs And Cosmetics Act 1940", "Drugs And Magic Remedies Act 1954"])
-                elif formulation_category == "classical":
-                    primary_acts.update(["Drugs And Cosmetics Act 1940", "Ayurvedic Pharmacopoeia Of India Part 1", "Ayurvedic Pharmacopoeia Of India Part 2"])
-                    boundary_acts.update(["Food Safety And Standards Act"])
-                elif formulation_category == "phytopharmaceutical":
-                    primary_acts.update(["Drugs And Cosmetics Act 1940"])
-                    boundary_acts.update(["Ayurvedic Pharmacopoeia Of India Part 1", "Ayurvedic Pharmacopoeia Of India Part 2"])
-                elif formulation_category == "proprietary":
-                    primary_acts.update(["Drugs And Cosmetics Act 1940", "Drugs And Magic Remedies Act 1954"])
-                    boundary_acts.update(["Ayurvedic Pharmacopoeia Of India Part 1", "Ayurvedic Pharmacopoeia Of India Part 2"])
-                elif formulation_category == "new_drug":
-                    primary_acts.update(["Drugs And Cosmetics Act 1940"])
-                    boundary_acts.update(["Food Safety And Standards Act"])
-    else:
-        for d in (domains or []):
-            if d == "international_ip" or d == "patent":
-                # TODO: Add "TRIPS Agreement" when it gets ingested into ChromaDB.
-                # TODO: "Wipo Treaty On Intellectual Property" is an ambiguous act name in the corpus, 
-                #       likely referring to GRATK. If renamed during ingestion, update this mapping.
-                primary_acts.update(["Patent Cooperation Treaty 1970", "Madrid Agreement Protocol", "Geneva Act 1999", "Wipo Treaty On Intellectual Property", "Budapest Treaty"])
-            elif d == "biodiversity":
-                primary_acts.update(["Convention Of Biological Diversity 1992", "Nagoya Protocol On Access And Benefit Sharing"])
+    collection = _get_national() if jurisdiction == "national" else _get_international()
+    raw = collection._collection
+    q_emb = collection._embedding_function.embed_query(query)
 
-    # Issue 10: Dynamic intersection with registry.json
-    if os.path.exists(REGISTRY_PATH):
-        try:
-            with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
-                registry = json.load(f)
-            active_acts = {entry.get("act_name") for entry in registry.values() if entry.get("act_name")}
-            if primary_acts:
-                primary_acts.intersection_update(active_acts)
-            if boundary_acts:
-                boundary_acts.intersection_update(active_acts)
-        except Exception:
-            pass # Fall back to hardcoded sets if registry is unavailable or malformed
+    acts = mentioned_acts(query)
+    registry = _load_registry()
+    scope = _scope_doc_ids(jurisdiction, domains, formulation_category)
+    named_scope = {d for d, e in registry.items() if e.get("act_name") in acts and e.get("jurisdiction") == jurisdiction}
+    preferred = named_scope or scope
 
-    results = []
-    # Use standard k for direct retrieval
-    candidate_k = k
+    cand: dict[str, dict] = {}     # chunk_id -> {"doc", "meta", "rrf"}
 
-    # If no filtering can be applied (either originally empty, or zeroed out by registry check), do open retrieval
-    if not primary_acts and not boundary_acts:
-        results = collection.similarity_search_with_score(query, k=candidate_k, filter={"is_latest_consolidated": True})
-    else:
-        k_primary = min(candidate_k, int(candidate_k * 0.8)) # e.g. 12 if k=15
-        k_boundary = candidate_k - k_primary
-        
-        if primary_acts:
-            f = {"$and": [{"act_name": {"$in": list(primary_acts)}}, {"is_latest_consolidated": True}]}
-            results.extend(collection.similarity_search_with_score(query, k=k_primary, filter=f))
-            
-        if boundary_acts and k_boundary > 0:
-            f = {"$and": [{"act_name": {"$in": list(boundary_acts)}}, {"is_latest_consolidated": True}]}
-            results.extend(collection.similarity_search_with_score(query, k=k_boundary, filter=f))
+    def add_list(ids, docs, metas, weight=1.0):
+        for rank, (cid, doc, meta) in enumerate(zip(ids, docs, metas)):
+            c = cand.setdefault(cid, {"doc": doc, "meta": meta or {}, "rrf": 0.0})
+            c["rrf"] += weight / (RRF_K + rank + 1)
 
+    latest = {"is_latest_consolidated": True}
+    res = raw.query(query_embeddings=[q_emb], n_results=CANDIDATES, where=latest, include=["documents", "metadatas"])
+    add_list(res["ids"][0], res["documents"][0], res["metadatas"][0])
+    if preferred:
+        where = {"$and": [latest, {"document_id": {"$in": sorted(preferred)}}]}
+        res = raw.query(query_embeddings=[q_emb], n_results=CANDIDATES, where=where, include=["documents", "metadatas"])
+        add_list(res["ids"][0], res["documents"][0], res["metadatas"][0], weight=1.5 if named_scope else 1.0)
 
-    # Deduplicate by chunk_id and content
-    seen_ids = set()
-    unique_results = []
-    
-    for doc, distance in results:
-        chunk_id = doc.metadata.get("chunk_id", "")
-        if chunk_id in seen_ids:
-            continue
-        seen_ids.add(chunk_id)
-        unique_results.append((doc, distance))
-    # Sort unique results by distance (lower is better in Chroma usually, assuming L2/cosine distance)
-    # Then map it to a 0-1 similarity score where 1 is identical.
-    # Note: FastEmbed embeddings are typically normalized, so distance D is bounded. 
-    # For cosine distance, similarity is 1 - distance. If L2, it can be slightly different.
-    # We will sort by distance (lowest first) and assume similarity = 1 - distance
-    # or just use a simple heuristic if distance > 1.
-    unique_results.sort(key=lambda x: x[1])
-    unique_results = unique_results[:k]
+    bm25 = _get_bm25(jurisdiction, collection)
+    lexical = [(None, 1.0)]
+    if preferred:
+        lexical.append((preferred, 1.5 if named_scope else 1.0))
+    for allowed, weight in lexical:
+        idx = bm25.top(query, CANDIDATES, allowed)
+        add_list([bm25.ids[i] for i in idx], [bm25.docs[i] for i in idx], [bm25.metas[i] for i in idx], weight)
+
+    if not cand:
+        return []
+
+    refs = _query_refs(query)
+    for cid, c in cand.items():
+        c["anchor"] = _anchor_score(c["meta"], c["doc"], refs, acts)
+
+    # True cosine similarity for every candidate (lexical-only hits included).
+    ids = list(cand)
+    got = raw.get(ids=ids, include=["embeddings"])
+    emb_by_id = dict(zip(got["ids"], got["embeddings"]))
+    q = np.asarray(q_emb, dtype=np.float32)
+    for cid in ids:
+        e = emb_by_id.get(cid)
+        cand[cid]["sim"] = float(np.dot(q, np.asarray(e, dtype=np.float32))) if e is not None else 0.0
+
+    ranked = sorted(ids, key=lambda cid: (cand[cid]["anchor"], cand[cid]["rrf"]), reverse=True)
+
+    pool = ranked[: max(k * 2, 16)]
+    scores = _rerank_scores(query, [cand[cid]["doc"] for cid in pool])
+    if scores is not None:
+        order = sorted(range(len(pool)), key=lambda i: (cand[pool[i]]["anchor"], scores[i]), reverse=True)
+        pool = [pool[i] for i in order]
 
     chunks: list[dict] = []
-    for doc, distance in unique_results:
-        chunk = _chunk_dict(doc, distance, source="chroma")
+    for cid in pool[:k]:
+        c = cand[cid]
+        chunk = _chunk_from_get(c["meta"], c["doc"])
+        chunk["chunk_id"] = chunk["chunk_id"] or cid
+        chunk["similarity"] = round(max(0.0, min(1.0, c["sim"])), 4)
+        chunk["source"] = "hybrid"
+        chunk["anchor"] = c["anchor"]
         if not chunk["metadata"].get("jurisdiction"):
             chunk["metadata"]["jurisdiction"] = jurisdiction
         chunks.append(chunk)
-
-    # --- Keyword fallback: runs to supplement vector search with exact matches ---
-    if primary_acts or boundary_acts:
-        fallback_results = []
-        acts_to_scan = list(primary_acts) + list(boundary_acts)
-        
-        # Prioritize acts explicitly mentioned in the query
-        acts_to_scan.sort(key=lambda x: x.lower() not in query.lower())
-        
-        # Check for explicit section references in the query
-        section_refs = re.findall(r'section\s+([0-9a-zA-Z()+]+)', query, re.IGNORECASE)
-        target_refs = [_parse_section_ref(r) for r in section_refs]
-        
-        for act in acts_to_scan[:3]:
-            try:
-                act_f = {"$and": [{"act_name": {"$eq": act}}, {"is_latest_consolidated": True}]}
-                docs = collection.get(where=act_f)
-                if docs and docs.get("documents"):
-                    for i, doc_text in enumerate(docs["documents"]):
-                        meta = docs["metadatas"][i] if docs.get("metadatas") else {}
-                        chunk_id = meta.get("chunk_id", "")
-                        
-                        # Direct section match takes priority
-                        is_match = False
-                        if target_refs and any(r[0] is not None for r in target_refs):
-                            for base_num, clause in target_refs:
-                                if base_num and _section_anchor_match({"metadata": meta}, act, base_num, clause):
-                                    is_match = True
-                                    break
-                        else:
-                            # Standard keyword fallback if no explicit section
-                            keywords = [w for w in query.replace('"', '').replace("'", '').split() if len(w) >= 4]
-                            doc_lower = doc_text.lower()
-                            match_count = sum(1 for kw in keywords[:5] if kw.lower() in doc_lower)
-                            if match_count >= min(2, len(keywords[:5])):
-                                is_match = True
-                                
-                        if is_match and not any(c["chunk_id"] == chunk_id for c in chunks):
-                            chunks.append(_chunk_from_get(meta, doc_text))
-                            fallback_results.append(chunk_id)
-                            
-                        if len(fallback_results) >= 3:
-                            break
-            except Exception:
-                pass
-            if len(fallback_results) >= 3:
-                break
-
-    # Re-sort: keyword chunks (exact matches) first, then vector chunks by similarity
-    chunks.sort(key=lambda x: (0 if x.get("source") == "keyword" else 1, -(x.get("similarity") or 0.0)))
-
     return chunks
 
 
