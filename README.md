@@ -41,17 +41,20 @@ Ayurveda practitioners, researchers, and enterprises often struggle to navigate 
 - **Informational Query Bypass:**
   - Direct statutory research questions (e.g., *"What is Section 3(p) of the Patents Act?"*) are recognized via a zero-cost rule-based intent gate (`detect_intent`), bypassing the formulation classification gate entirely.
 
-- **Hybrid Dense Retrieval & CrossEncoder Reranking:**
-  - Generates sub-queries for parallel legal tasks via a `supervisor` agent.
-  - Queries ChromaDB with 1024-dimensional multilingual embeddings (`intfloat/multilingual-e5-large`), followed by reranking using `cross-encoder/ms-marco-MiniLM-L-6-v2`.
-  - Enforces database-level temporal separation (`is_latest_consolidated: True`).
+- **Hybrid Retrieval (BM25 + Dense) with Statute Anchoring:**
+  - Generates sub-queries for parallel legal tasks via a `supervisor` agent (max 4 tasks).
+  - Fuses four ranked lists with reciprocal-rank fusion: dense search (`intfloat/multilingual-e5-large`, 1024-d) and BM25 keyword search, each over the whole collection and over the in-scope acts.
+  - Acts named in the question ("Patents Act", "TRIPS", "धारा") and section/article numbers ("Section 3(p)") are pinned to the top.
+  - Every chunk is embedded with a contextual header (`Act | Section`), and only current consolidated law is indexed (`is_latest_consolidated: True`).
+  - Optional cross-encoder reranking via `RERANKER_MODEL` (off by default).
 
 - **Corpus-First Web Fallback:**
   - The assistant searches the local corpus first, then searches the web for any task with insufficient corpus evidence.
   - Answers using web results or general model knowledge are visibly labeled **UNVERIFIED**; corpus-backed citations remain separate from live web sources.
 
 - **Claim-Level Verification & Evidence Labels:**
-  - Inspects chunk similarity thresholds (`SIMILARITY_THRESHOLD`) and unresolved legal references.
+  - Inspects chunk similarity (`SIMILARITY_FLOOR`, calibrated on held-out queries) and unresolved legal references.
+  - Every inline citation `[E1]` is checked against the evidence list; citations that point at no retrieved source are removed before the answer is returned.
   - Corpus-supported claims use corpus citations. When the corpus has a gap, the assistant tries web search and labels externally sourced or general-knowledge claims **UNVERIFIED** rather than presenting them as corpus-verified.
 
 - **Automated Validation & Retry Loops:**
@@ -60,7 +63,7 @@ Ayurveda practitioners, researchers, and enterprises often struggle to navigate 
 
 - **Observability & Evaluation Suite:**
   - **Live Runtime Dashboard (`/eval`):** Renders an interactive Mermaid.js diagram of the LangGraph execution, detailing node execution states, task coverage, and chunk-level similarity scores.
-  - **Offline Evaluation Benchmark (`evaluate.py`):** Runs an automated test suite featuring LLM-as-a-judge semantic evaluations and deterministic citation verification.
+  - **Offline Evaluation Benchmark (`backend/eval/`):** A 69-question golden set with corpus-verified ground truth, a retrieval benchmark (Hit@k, MRR) and an end-to-end benchmark (Gemini judge + deterministic citation checks). See Section 11.
 
 ---
 
@@ -86,7 +89,7 @@ IP-SHAKTI Sahayak is powered by a stateful **LangGraph** orchestration graph:
                         │
                     supervisor           ← Plans sub-tasks per jurisdiction
                         │
-                     worker              ← Parallel retrieval & CrossEncoder rerank
+                     worker              ← Parallel hybrid retrieval (BM25 + dense)
                         │
               evidence_verification      ← Evaluates threshold & grounding
                         │
@@ -116,8 +119,8 @@ IP-SHAKTI Sahayak is powered by a stateful **LangGraph** orchestration graph:
 2. **`auto_classify`:** Infers formulation categories from the query where possible.
 3. **`classify_formulation`:** Resolves the category from inferred answers, or marks it `unknown` and continues without asking the user Yes/No questions.
 4. **`supervisor`:** Deconstructs the query into domain-specific legal tasks across National (Drugs & Cosmetics, Biodiversity, Patents, FSSAI) and International jurisdictions.
-5. **`worker`:** Performs vector retrieval against ChromaDB collections and reranks candidate chunks using `ms-marco-MiniLM-L-6-v2`.
-6. **`evidence_verification`:** Evaluates retrieved chunks against `SIMILARITY_THRESHOLD`. Any insufficient task routes to web search before generation.
+5. **`worker`:** Runs hybrid BM25 + dense retrieval against ChromaDB for each task in parallel.
+6. **`evidence_verification`:** Evaluates retrieved chunks against `SIMILARITY_FLOOR`. Any insufficient task routes to web search before generation.
 7. **`live_registry_search`:** Searches the web for corpus gaps and passes returned sources to generation. Answers that rely on web or general model knowledge are labeled **UNVERIFIED**.
 8. **`generate`:** Executes one isolated LLM call per active jurisdiction using multi-key Groq rotation and structured JSON schema enforcement.
 9. **`validate_response`:** Audits output against required disclosure fields and regulatory disclaimers; retries generation upon validation failure.
@@ -132,7 +135,9 @@ IP-SHAKTI Sahayak is powered by a stateful **LangGraph** orchestration graph:
 - **Framework:** FastAPI
 - **Orchestration:** LangGraph & LangChain Core
 - **Embeddings:** FastEmbed (`intfloat/multilingual-e5-large`, 1024 dimensions)
-- **Reranker:** `cross-encoder/ms-marco-MiniLM-L-6-v2` via `sentence-transformers`
+- **Keyword search:** in-process BM25 index (built at startup) fused with dense results
+- **Reranker (optional):** any `sentence-transformers` CrossEncoder via `RERANKER_MODEL`
+- **GPU embedding (optional):** `onnxruntime-gpu` is used automatically when installed (`EMBEDDING_DEVICE=auto`)
 - **Vector Database:** ChromaDB with 4 temporally separated collections:
   - `ip_sakti_national_current`
   - `ip_sakti_national_history`
@@ -166,7 +171,7 @@ IP-SHAKTI/
 │   ├── governed_by_map.json        # Statutory category-to-act mapping rules
 │   ├── toc_map.json                # Table of contents index for structured legal navigation
 │   ├── query_log.db                # SQLite database storing execution logs & evaluation metrics
-│   ├── evaluate.py                 # Offline evaluation runner (LLM-as-a-judge + citation checks)
+│   ├── eval/                       # Golden set + retrieval / end-to-end benchmarks (see Section 11)
 │   ├── deterministic_checks.py     # Deterministic evaluation assertions
 │   ├── test_cases.json             # SIH evaluation benchmark test suite
 │   ├── graph/
@@ -178,7 +183,7 @@ IP-SHAKTI/
 │       ├── classifier.py           # Formulation classification decision tree
 │       ├── connector.py            # LiveRegistryConnector (Gemini Search Grounding + DDGS)
 │       ├── knowledge_graph.py      # Cross-act amendment & statutory resolver
-│       ├── retriever.py            # ChromaDB retrieval, CrossEncoder reranking & abstention logic
+│       ├── retriever.py            # Hybrid BM25 + dense retrieval, statute anchoring & evidence gate
 │       ├── session_store.py        # In-memory session tracking & TTL cleanup
 │       └── query_log.py            # SQLite queries and evaluation summary calculations
 ├── frontend/
@@ -249,14 +254,23 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 | `LLM_FALLBACK_MODEL` | Alternate Groq model if the configured primary model fails | `openai/gpt-oss-20b` |
 | `OPENROUTER_API_KEY` | Key if using `LLM_PROVIDER=openrouter` | `sk-or-...` |
 | `EMBEDDING_MODEL` | FastEmbed dense embedding model | `intfloat/multilingual-e5-large` |
-| `SIMILARITY_THRESHOLD` | Minimum normalised similarity required to treat a chunk as relevant | `0.35` |
-| `MIN_RELEVANT_CHUNKS` | Minimum chunks above threshold required to avoid abstention | `1` |
-| `RETRIEVAL_K` | Number of candidate chunks retrieved per task before reranking | `8` |
 | `SESSION_TTL_SECONDS` | Server-side session retention duration in seconds | `86400` (24 hrs) |
 | `ENABLE_DEV_TRACE` | Enables dev-only evaluation endpoints (`/eval/summary`, `/api/eval/*`) | `true` |
 | `ALLOWED_ORIGINS` | Permitted CORS origins | `http://localhost:5173` |
-| `JUDGE_GROQ_API_KEY` | Dedicated Groq key for offline evaluation runner (`evaluate.py`) | `gsk_...` |
-| `JUDGE_MODEL` | Model used for semantic evaluation judging | `openai/gpt-oss-20b` |
+| `CHROMA_DB_DIR` | Vector store location. **Keep it outside OneDrive/Dropbox** — sync clients lock files mid-write and corrupt Chroma's HNSW index | `C:/Users/<you>/AppData/Local/ip-shakti/chroma_db` |
+| `COLLECTION_SUFFIX` | Suffix of the Chroma collections to query/ingest | `_v4` |
+| `EMBEDDING_DEVICE` | `auto` (CUDA if `onnxruntime-gpu` is installed) or `cpu` | `auto` |
+| `SIMILARITY_FLOOR` | Minimum top-1 cosine similarity for a task to count as covered by the corpus | `0.815` |
+| `HIGH_CONFIDENCE_FLOOR` | Above this, the score-margin check is skipped | `0.825` |
+| `RETRIEVAL_K` | Chunks returned per research task | `8` |
+| `RERANKER_MODEL` | Optional CrossEncoder for reranking (empty = off) | `cross-encoder/ms-marco-MiniLM-L-6-v2` |
+| `LLM_REASONING_EFFORT` | Reasoning effort for gpt-oss models (their reasoning tokens count against Groq's TPM) | `low` |
+| `MAX_RESEARCH_TASKS` | Cap on supervisor sub-tasks per question | `4` |
+| `ENABLE_QUERY_EXPANSION` / `ENABLE_REFERENCE_HOP` | Extra per-task LLM calls (off by default; hybrid retrieval made them redundant) | `false` |
+| `CHAT_RATE_LIMIT` | Rate limit on `POST /chat` | `20/minute` |
+| `INGEST_HISTORY` | Also embed superseded versions into `*_history` collections | `false` |
+| `INGEST_OCR` | OCR scanned PDFs during ingestion (slow) | `false` |
+| `JUDGE_MODEL` | Gemini model used by `eval/judge.py` | `gemini-3.5-flash` |
 
 ---
 
@@ -294,7 +308,7 @@ When a user query involves formulation-specific advice, the system maps the form
 ## 10. Evidence Verification & Web Fallback
 
 The pipeline checks corpus evidence before answer generation and searches the web for any missing task:
-* **`VERIFIED`**: Candidate chunks exceed `SIMILARITY_THRESHOLD`, cross-references are resolved, and task evidence is complete.
+* **`VERIFIED`**: Candidate chunks exceed `SIMILARITY_FLOOR`, cross-references are resolved, and task evidence is complete.
 * **`PARTIAL`**: Corpus evidence supports some tasks, while web results may fill the remaining gaps; externally sourced claims are labeled **UNVERIFIED**.
 * **`UNVERIFIED`**: No relevant corpus evidence was found. The assistant searches the web and returns a clearly labeled best-effort answer without fabricating corpus citations.
 * **`ABSTAINED`**: Reserved for requests the system cannot process, such as safety refusals or service failures.
