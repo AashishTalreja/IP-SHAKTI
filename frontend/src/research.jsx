@@ -1,15 +1,22 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, ArrowUp, BookOpen,
-  ChevronDown, Clock, ExternalLink, FileText, Info,
-  Leaf, Menu, MessageCircle, Search, Scale,
+  AlertTriangle, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check,
+  ChevronDown, Clock, Copy, CornerDownRight, ExternalLink, FileText, Globe, Info,
+  Leaf, LogOut, Menu, MessageCircle, Search, Scale,
   ScrollText, Settings, ShieldCheck, Sparkles, User, Volume2, VolumeX, X
 } from "lucide-react";
 import api from "./api/client";
 import { API_BASE_URL } from "./api/config";
-import { LANGUAGES } from "./i18n";
+import { LANGUAGES, t } from "./i18n";
+
+// Current output language for UI strings; provided by <Research>.
+const LangContext = createContext("English");
+function useT() {
+  const lang = useContext(LangContext);
+  return (key, vars) => t(key, lang, vars);
+}
 import ReactMarkdown from "react-markdown";
 
 const SERIF = "font-['Newsreader']";
@@ -28,6 +35,8 @@ const C = {
   error: "#B3524F",
   warn: "#AD8134",
 };
+
+const WELCOME_MESSAGE = { id: 1, role: "assistant", type: "text", i18nKey: "chat_welcome" };
 
 const QUICK_STARTERS = [
   { id: "qs1", icon: "🌿", label: "Is my Ayurvedic formulation patentable under Section 3(p)?", tag: "Patents" },
@@ -94,11 +103,14 @@ function PartnerLogo({ partner }) {
   );
 }
 
-function AppTopBar({ account, onMenu }) {
+function AppTopBar({ account, onMenu, jurisdiction, setJurisdiction, language, setLanguage }) {
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);
+  const initials = (account?.name || "IP").split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase();
 
   const logout = () => {
+    // The token is what ProtectedRoute checks — leaving it behind kept users "logged in".
+    localStorage.removeItem("ipshakti_token");
     localStorage.removeItem("ipshakti_account");
     localStorage.removeItem("ipshakti_verified");
     navigate("/login");
@@ -117,27 +129,28 @@ function AppTopBar({ account, onMenu }) {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <SelectDropdown label="Jurisdiction" value={localStorage.getItem("ipshakti_jurisdiction") || "national"} options={JURISDICTIONS} onChange={(v) => localStorage.setItem("ipshakti_jurisdiction", v)} />
-          <SelectDropdown label="Output Language" value={localStorage.getItem("ipshakti_language") || account?.language || "English"} options={Object.keys(LANGUAGES).map(x => ({ value: x, label: LANGUAGES[x].label }))} onChange={(v) => localStorage.setItem("ipshakti_language", v)} />
-          <button onClick={() => navigate("/account")} className="ml-2 grid h-9 w-9 place-items-center rounded-full" style={{ background: C.forest, color: C.parchment }}>
-            {(account?.name || "IP").split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase()}
-          </button>
-          <button onClick={() => setAccountOpen(v => !v)} aria-label="Account menu"><ChevronDown size={15} /></button>
+          <SelectDropdown label="Jurisdiction" value={jurisdiction} options={JURISDICTIONS} onChange={setJurisdiction} />
+          <SelectDropdown label="Output Language" value={language} options={Object.keys(LANGUAGES).map(x => ({ value: x, label: LANGUAGES[x].label }))} onChange={setLanguage} />
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
-          <button onClick={() => navigate("/account")} className="grid h-9 w-9 place-items-center rounded-full" style={{ background: C.forest, color: C.parchment }}>
-            {(account?.name || "IP").split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase()}
-          </button>
-        </div>
+        <button onClick={() => setAccountOpen(v => !v)} aria-label="Account menu" className="flex items-center gap-1.5">
+          <span className="grid h-9 w-9 place-items-center rounded-full text-xs font-semibold" style={{ background: C.forest, color: C.parchment }}>{initials}</span>
+          <ChevronDown size={15} style={{ color: C.muted }} />
+        </button>
       </div>
 
       <AnimatePresence>
         {accountOpen && (
-          <motion.div initial={{ opacity: 0, y: -5, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -5, scale: 0.98 }} transition={{ duration: 0.16 }} className="absolute right-4 top-[62px] z-[200] w-56 rounded-2xl border bg-white p-2 shadow-[0_18px_50px_rgba(38,49,42,.14)] md:right-6" style={{ borderColor: C.line }}>
-            <button onClick={() => navigate("/account")} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-[#FAF8F1]"><User size={14} /> Account</button>
-            <button onClick={() => navigate("/settings")} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-[#FAF8F1]"><Settings size={14} /> Account settings</button>
-            <button onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-[#FAF8F1]"><ArrowLeft size={14} /> Logout</button>
+          <motion.div initial={{ opacity: 0, y: -5, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -5, scale: 0.98 }} transition={{ duration: 0.16 }} className="absolute right-4 top-[62px] z-[200] w-64 rounded-2xl border bg-white p-2 shadow-[0_18px_50px_rgba(38,49,42,.14)] md:right-6" style={{ borderColor: C.line }}>
+            <div className="border-b px-3 py-2.5" style={{ borderColor: C.line }}>
+              <div className="flex items-center gap-2 text-sm font-semibold"><User size={14} /> {account?.name || "Researcher"}</div>
+              {account?.sub && <div className="mt-0.5 truncate text-[11px]" style={{ color: C.muted }}>{account.sub}</div>}
+            </div>
+            <div className="space-y-2 border-b px-3 py-3 lg:hidden" style={{ borderColor: C.line }}>
+              <SelectDropdown label="Jurisdiction" value={jurisdiction} options={JURISDICTIONS} onChange={setJurisdiction} />
+              <SelectDropdown label="Output Language" value={language} options={Object.keys(LANGUAGES).map(x => ({ value: x, label: LANGUAGES[x].label }))} onChange={setLanguage} />
+            </div>
+            <button onClick={logout} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-[#FAF8F1]"><LogOut size={14} /> Log out</button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -157,6 +170,7 @@ function SelectDropdown({ label, value, options, onChange }) {
 }
 
 function SideNav({ open, onClose, chats, activeChat, onNew, onSelect }) {
+  const tr = useT();
   return (
     <>
       <AnimatePresence>
@@ -171,7 +185,7 @@ function SideNav({ open, onClose, chats, activeChat, onNew, onSelect }) {
 
         <div className="flex-1 overflow-y-auto p-4">
           <button onClick={onNew} className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold" style={{ background: C.forest, color: C.parchment }}>
-            <MessageCircle size={15} /> New research
+            <MessageCircle size={15} /> {tr("new_research")}
           </button>
 
           <div className="mt-7">
@@ -214,7 +228,8 @@ function WorkspaceLink({ icon, label, onClick }) {
   return <button onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium hover:bg-white">{icon}{label}</button>;
 }
 
-function EmptyState({ onSend, input, setInput, typing, status }) {
+function EmptyState({ onSend, input, setInput, typing, status, jurisdiction, setJurisdiction }) {
+  const tr = useT();
   const submit = () => onSend(input);
 
   return (
@@ -267,7 +282,7 @@ function EmptyState({ onSend, input, setInput, typing, status }) {
                   }
                 }}
                 rows={1}
-                placeholder="Ask about patentability, TKDL, ABS compliance, GI, or formulation classification…"
+                placeholder={tr("chat_placeholder")}
                 className="min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm outline-none"
               />
               <button
@@ -280,13 +295,13 @@ function EmptyState({ onSend, input, setInput, typing, status }) {
               </button>
             </div>
             <div className="mt-2 flex items-center justify-between px-1 text-[9px]" style={{ color: C.muted }}>
-              <span>{status}</span>
-              <span>Information, not legal advice.</span>
+              <span className="flex items-center gap-3"><ModeSelect jurisdiction={jurisdiction} setJurisdiction={setJurisdiction} /><span>{tr(status)}</span></span>
+              <span>{tr("not_legal_advice")}</span>
             </div>
           </div>
 
           <h2 className={`${SERIF} mt-9 text-2xl tracking-[-.02em] md:text-3xl`}>
-            What's on your mind today?
+            {tr("empty_heading")}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6" style={{ color: C.muted }}>
             Start with a focused research question or choose a suggested starting point below.
@@ -357,11 +372,13 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function MessageBubble({ msg, onViewReferences, onListen, playingText }) {
+function MessageBubble({ msg, onViewReferences, onListen, playingText, onFollowUp }) {
+  const tr = useT();
   const isUser = msg.role === "user";
+  const text = msg.i18nKey ? tr(msg.i18nKey) : msg.text;
   if (msg.type === "research") {
     return (
-      <ResearchCard data={msg.researchData} onViewReferences={onViewReferences} onListen={onListen} playingText={playingText} />
+      <ResearchCard data={msg.researchData} onViewReferences={onViewReferences} onListen={onListen} playingText={playingText} onFollowUp={onFollowUp} />
     );
   }
 
@@ -372,17 +389,18 @@ function MessageBubble({ msg, onViewReferences, onListen, playingText }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className={`${MONO} mb-1 text-[9px] font-semibold tracking-wide`} style={{ color: C.muted }}>{isUser ? "YOU" : "IP-SHAKTI SAHAYAK"}</div>
-        <div className="whitespace-pre-wrap text-sm leading-7" style={{ color: "#495245" }}>{msg.text}</div>
-        {!isUser && msg.text && <button onClick={() => onListen?.(msg.text)} className="mt-3 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px]" style={{ borderColor: C.line, color: C.muted }}>
-          {playingText === msg.text ? <VolumeX size={12} /> : <Volume2 size={12} />}
-          {playingText === msg.text ? "Stop" : "Listen"}
+        <div className="whitespace-pre-wrap text-sm leading-7" style={{ color: "#495245" }}>{text}</div>
+        {!isUser && text && <button onClick={() => onListen?.(text)} className="mt-3 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px]" style={{ borderColor: C.line, color: C.muted }}>
+          {playingText === text ? <VolumeX size={12} /> : <Volume2 size={12} />}
+          {playingText === text ? tr("stop") : tr("listen")}
         </button>}
       </div>
     </motion.div>
   );
 }
 
-function ResearchCard({ data, onViewReferences, onListen, playingText }) {
+function ResearchCard({ data, onViewReferences, onListen, playingText, onFollowUp }) {
+  const tr = useT();
   const [showTrace, setShowTrace] = useState(false);
 
   if (!data) return null;
@@ -390,8 +408,8 @@ function ResearchCard({ data, onViewReferences, onListen, playingText }) {
   if (data.abstained) {
     return (
       <div className="mx-auto w-full max-w-4xl rounded-2xl border bg-white p-6 shadow-sm" style={{ borderColor: C.line }}>
-        <h3 className="text-sm font-semibold mb-2" style={{ color: C.warn }}>Information Not Provided</h3>
-        <p className="text-sm text-gray-700">{data.abstain_reason || "The assistant abstained from answering this query."}</p>
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold" style={{ color: C.warn }}><AlertTriangle size={15} /> No answer for this question</h3>
+        <p className="text-sm leading-6 text-gray-700">{data.abstain_reason || "The assistant abstained from answering this query."}</p>
 
         {data.execution_trace && data.execution_trace.length > 0 && (
           <div className="mt-4 border-t pt-4" style={{ borderColor: C.line }}>
@@ -423,21 +441,29 @@ function ResearchCard({ data, onViewReferences, onListen, playingText }) {
       <div className="flex flex-col gap-6">
         {hasNational && (
           <AnswerSection
-            title="National (India) Perspective"
+            title={tr("answer_national")}
             answer={data.national_answer}
+            citations={data.national_citations}
+            liveEvidence={data.live_evidence}
             onListen={onListen}
             separated={false}
             playingText={playingText}
+            onOpenCitation={(c) => onViewReferences(data, c)}
+            onFollowUp={onFollowUp}
           />
         )}
 
         {hasInternational && (
           <AnswerSection
-            title="International Perspective"
+            title={tr("answer_international")}
             answer={data.international_answer}
+            citations={data.international_citations}
+            liveEvidence={data.live_evidence}
             onListen={onListen}
             separated={hasNational}
             playingText={playingText}
+            onOpenCitation={(c) => onViewReferences(data, c)}
+            onFollowUp={onFollowUp}
           />
         )}
 
@@ -445,6 +471,8 @@ function ResearchCard({ data, onViewReferences, onListen, playingText }) {
           <p className="text-sm text-gray-500 italic">No answer was generated.</p>
         )}
       </div>
+
+      <WebSources items={data.live_evidence} />
 
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-4" style={{ borderColor: C.line }}>
         {totalCitations > 0 && (
@@ -454,7 +482,7 @@ function ResearchCard({ data, onViewReferences, onListen, playingText }) {
             style={{ borderColor: C.line }}
           >
             <BookOpen size={14} style={{ color: C.forest }} />
-            View {totalCitations} Reference{totalCitations !== 1 && "s"}
+            {tr("view_references", { n: totalCitations })}
           </button>
         )}
 
@@ -482,7 +510,55 @@ function ResearchCard({ data, onViewReferences, onListen, playingText }) {
   );
 }
 
-function AnswerSection({ title, answer, separated, onListen, playingText }) {
+const EVIDENCE_BADGES = {
+  VERIFIED: { label: "badge_verified", color: C.forest, bg: "#2F6B3E12", icon: ShieldCheck },
+  PARTIAL: { label: "badge_partial", color: C.warn, bg: "#AD813414", icon: AlertTriangle },
+  NONE: { label: "badge_none", color: C.error, bg: "#B3524F12", icon: AlertTriangle },
+};
+
+function EvidenceBadge({ status }) {
+  const tr = useT();
+  const badge = EVIDENCE_BADGES[status];
+  if (!badge) return null;
+  const Icon = badge.icon;
+  return (
+    <span className={`${MONO} inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold`} style={{ color: badge.color, background: badge.bg }}>
+      <Icon size={11} /> {tr(badge.label)}
+    </span>
+  );
+}
+
+// react-markdown passes its AST node to custom renderers; keep it off the DOM.
+function withoutNode(props) {
+  const rest = { ...props };
+  delete rest.node;
+  return rest;
+}
+
+// [E3] → corpus citation chip, [W1] → web source chip. Rendered through a
+// "#cite-" link so react-markdown keeps them inline with the sentence.
+function linkCitations(text) {
+  return text.replace(/\[(E|W)(\d+)\]/g, "[$1$2](#cite-$1$2)");
+}
+
+function CitationChip({ tag, citation, web, onOpen }) {
+  const isWeb = tag.startsWith("W");
+  const title = isWeb
+    ? (web?.title || "Web source")
+    : citation ? `${citation.act_name} · ${citation.section_or_article} · p. ${citation.page_start}` : tag;
+  const style = isWeb
+    ? { background: "#F3EFE4", color: "#7A6A45", borderColor: "#E2D8BE" }
+    : { background: C.brassLt, color: "#7A5A1E", borderColor: "#E6D8AE" };
+  const cls = `${MONO} mx-0.5 inline-flex -translate-y-px items-center rounded border px-1 text-[9px] font-semibold no-underline align-middle transition hover:brightness-95`;
+  if (isWeb) {
+    return <a href={web?.url || "#"} target="_blank" rel="noreferrer" title={title} className={cls} style={style}>{tag}</a>;
+  }
+  return <button type="button" title={title} onClick={() => citation && onOpen(citation)} className={cls} style={style}>{tag}</button>;
+}
+
+function AnswerSection({ title, answer, citations = [], liveEvidence = [], separated, onListen, playingText, onOpenCitation, onFollowUp }) {
+  const tr = useT();
+  const [copied, setCopied] = useState(false);
   if (!answer || !answer.answer) return null;
 
   const content = typeof answer.answer === "string"
@@ -490,43 +566,82 @@ function AnswerSection({ title, answer, separated, onListen, playingText }) {
     : JSON.stringify(answer.answer, null, 2);
 
   const playing = playingText === content;
+  const byIndex = Object.fromEntries(citations.map(c => [`E${c.index}`, c]));
+  const spoken = content.replace(/\[(E|W)\d+\]/g, "");
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* clipboard unavailable */ }
+  };
 
   return (
     <section
       className={separated ? "mt-6 border-t pt-6" : ""}
       style={{ borderColor: C.line }}
     >
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">
-          {title}
-        </h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <EvidenceBadge status={answer.evidence_status} />
+        </div>
 
-        <button
-          onClick={() => onListen?.(content)}
-          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px]"
-          style={{ borderColor: C.line, color: C.muted }}
-        >
-          {playing ? <VolumeX size={12} /> : <Volume2 size={12} />}
-          {playing ? "Stop" : "Listen"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px]" style={{ borderColor: C.line, color: C.muted }}>
+            {copied ? <Check size={12} /> : <Copy size={12} />}
+            {copied ? tr("copied") : tr("copy")}
+          </button>
+          <button
+            onClick={() => onListen?.(spoken)}
+            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px]"
+            style={{ borderColor: C.line, color: C.muted }}
+          >
+            {playingText === spoken || playing ? <VolumeX size={12} /> : <Volume2 size={12} />}
+            {playingText === spoken || playing ? tr("stop") : tr("listen")}
+          </button>
+        </div>
       </div>
 
-      <div className="text-sm leading-7 space-y-2" style={{ color: "#495245" }}>
+      <div className="text-sm leading-7" style={{ color: "#495245" }}>
         <ReactMarkdown
           components={{
-            p: ({ ...props }) => <p className="mb-3 whitespace-pre-wrap" {...props} />,
-            h1: ({ ...props }) => <h1 className="font-bold text-lg mt-6 mb-2 text-black" {...props} />,
-            h2: ({ ...props }) => <h2 className="font-bold text-base mt-5 mb-2 text-black" {...props} />,
-            h3: ({ ...props }) => <h3 className="font-bold text-sm mt-4 mb-2 text-black" {...props} />,
-            ul: ({ ...props }) => <ul className="list-disc pl-5 mb-3 space-y-1" {...props} />,
-            ol: ({ ...props }) => <ol className="list-decimal pl-5 mb-3 space-y-1" {...props} />,
-            li: ({ ...props }) => <li {...props} />,
-            strong: ({ ...props }) => <strong className="font-semibold text-black" {...props} />
+            p: (props) => <p className="mb-3" {...withoutNode(props)} />,
+            h1: (props) => <h4 className={`${SERIF} mt-5 mb-2 text-lg text-black`} {...withoutNode(props)} />,
+            h2: (props) => <h4 className={`${SERIF} mt-5 mb-2 text-lg text-black`} {...withoutNode(props)} />,
+            h3: (props) => <h4 className="mt-4 mb-2 text-sm font-semibold text-black" {...withoutNode(props)} />,
+            h4: (props) => <h4 className="mt-4 mb-2 text-sm font-semibold text-black" {...withoutNode(props)} />,
+            ul: (props) => <ul className="mb-3 list-disc space-y-1 pl-5" {...withoutNode(props)} />,
+            ol: (props) => <ol className="mb-3 list-decimal space-y-1 pl-5" {...withoutNode(props)} />,
+            li: (props) => <li className="pl-0.5" {...withoutNode(props)} />,
+            strong: (props) => <strong className="font-semibold text-black" {...withoutNode(props)} />,
+            blockquote: (props) => <blockquote className="my-3 border-l-2 pl-4 italic" style={{ borderColor: C.brass, color: "#5B5545" }} {...withoutNode(props)} />,
+            a: ({ href = "", children }) => {
+              if (href.startsWith("#cite-")) {
+                const tag = href.slice(6);
+                return <CitationChip tag={tag} citation={byIndex[tag]} web={liveEvidence[Number(tag.slice(1)) - 1]} onOpen={onOpenCitation} />;
+              }
+              return <a href={href} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2" style={{ color: C.forest }}>{children}</a>;
+            },
           }}
         >
-          {content}
+          {linkCitations(content)}
         </ReactMarkdown>
       </div>
+
+      {answer.follow_up_questions?.length > 0 && (
+        <div className="mt-4">
+          <div className={`${MONO} mb-2 text-[9px] font-semibold tracking-[.12em]`} style={{ color: C.muted }}>{tr("ask_next")}</div>
+          <div className="flex flex-wrap gap-2">
+            {answer.follow_up_questions.map(q => (
+              <button key={q} onClick={() => onFollowUp?.(q)} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-left text-xs transition hover:-translate-y-0.5" style={{ borderColor: C.line, color: "#495245" }}>
+                <CornerDownRight size={12} style={{ color: C.brass }} /> {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {answer.standing_disclaimer && (
         <div
@@ -543,40 +658,89 @@ function AnswerSection({ title, answer, separated, onListen, playingText }) {
   );
 }
 
-function TypingState() {
+function WebSources({ items }) {
+  const tr = useT();
+  if (!items?.length) return null;
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-4xl items-center gap-4 rounded-2xl border bg-white p-5" style={{ borderColor: C.line }}>
-      <SealMark size={32} />
-      <div><div className={`${MONO} text-[9px] font-semibold`} style={{ color: C.muted }}>IP-SHAKTI SAHAYAK</div><div className="mt-1 flex items-center gap-2 text-sm italic" style={{ color: "#6E6852" }}><span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: C.brass }} /> Thinking through sources…</div></div>
-    </motion.div>
+    <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "#E2D8BE", background: "#FBF8EF" }}>
+      <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: "#7A6A45" }}>
+        <Globe size={13} /> {tr("web_sources")}
+      </div>
+      <ol className="mt-2 space-y-1.5">
+        {items.map((w, i) => (
+          <li key={`${w.url}-${i}`} className="flex gap-2 text-xs">
+            <span className={`${MONO} text-[9px] font-semibold`} style={{ color: C.muted }}>W{i + 1}</span>
+            <a href={w.url} target="_blank" rel="noreferrer" className="truncate underline-offset-2 hover:underline" style={{ color: C.forest }}>{w.title || w.url}</a>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
-function ClarificationQuestion({ question, onAnswer }) {
+const RESEARCH_STAGES = ["stage_1", "stage_2", "stage_3", "stage_4", "stage_5"];
+
+function TypingState() {
+  const tr = useT();
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setStage(s => Math.min(s + 1, RESEARCH_STAGES.length - 1)), 3500);
+    return () => clearInterval(id);
+  }, []);
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-4xl items-start gap-4">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-4xl items-center gap-4 rounded-2xl border bg-white p-5" style={{ borderColor: C.line }}>
       <SealMark size={32} />
-      <div className="relative w-full overflow-hidden rounded-2xl border bg-white p-6" style={{ borderColor: C.line }}>
-        <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: C.brass }} />
-        <div className={`${MONO} text-[9px] tracking-wide`} style={{ color: C.brass }}>CLARIFICATION NEEDED</div>
-        <h2 className={`${SERIF} mt-2 text-xl`}>{question}</h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {["Yes", "No"].map(v => <button key={v} onClick={() => onAnswer(v)} className="flex items-center justify-between rounded-xl border p-4 text-left transition hover:-translate-y-0.5" style={{ borderColor: C.line }}><div><strong className="block text-sm">{v}</strong><span className="text-xs" style={{ color: C.muted }}>{v === "Yes" ? "This applies" : "This does not apply"}</span></div><ArrowRight size={14} style={{ color: C.muted }} /></button>)}
+      <div className="min-w-0 flex-1">
+        <div className={`${MONO} text-[9px] font-semibold`} style={{ color: C.muted }}>IP-SHAKTI SAHAYAK</div>
+        <div className="mt-1 flex items-center gap-2 text-sm italic" style={{ color: "#6E6852" }}>
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: C.brass }} /> {tr(RESEARCH_STAGES[stage])}
+        </div>
+        <div className="mt-3 flex gap-1">
+          {RESEARCH_STAGES.map((_, i) => <span key={i} className="h-1 flex-1 rounded-full transition-colors duration-500" style={{ background: i <= stage ? C.forest : C.line }} />)}
         </div>
       </div>
     </motion.div>
   );
 }
 
-function ReferenceSidebar({ data, onClose }) {
-  const [activePdf, setActivePdf] = useState(null);
+function ModeSelect({ jurisdiction, setJurisdiction }) {
+  return (
+    <label className="inline-flex items-center gap-1.5">
+      <Scale size={11} />
+      <select value={jurisdiction} onChange={e => setJurisdiction(e.target.value)} className="cursor-pointer bg-transparent text-[10px] font-semibold outline-none" style={{ color: C.forest }} aria-label="Jurisdiction">
+        {JURISDICTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function ClarificationQuestion({ question, onAnswer }) {
+  const tr = useT();
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-4xl items-start gap-4">
+      <SealMark size={32} />
+      <div className="relative w-full overflow-hidden rounded-2xl border bg-white p-6" style={{ borderColor: C.line }}>
+        <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: C.brass }} />
+        <div className={`${MONO} text-[9px] tracking-wide`} style={{ color: C.brass }}>{tr("clarification_needed")}</div>
+        <h2 className={`${SERIF} mt-2 text-xl`}>{question}</h2>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {["yes", "no"].map(v => <button key={v} onClick={() => onAnswer(v)} className="flex items-center justify-between rounded-xl border p-4 text-left transition hover:-translate-y-0.5" style={{ borderColor: C.line }}><div><strong className="block text-sm">{tr(v)}</strong><span className="text-xs" style={{ color: C.muted }}>{tr(v + "_hint")}</span></div><ArrowRight size={14} style={{ color: C.muted }} /></button>)}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function ReferenceSidebar({ data, focus, onClose }) {
+  const [activePdf, setActivePdf] = useState(focus || null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
+  // Sources the answer actually cited come first; the rest were retrieved but unused.
   const all = [
     ...(data?.national_citations || []).map(x => ({ ...x, group: "Indian" })),
     ...(data?.international_citations || []).map(x => ({ ...x, group: "International" })),
-  ];
+  ].sort((a, b) => Number(Boolean(b.cited)) - Number(Boolean(a.cited)));
   const filtered = all.filter(ref => `${ref.act_name || ""} ${ref.section_or_article || ""}`.toLowerCase().includes(query.toLowerCase()));
   const pageSize = 4;
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -603,10 +767,13 @@ function ReferenceSidebar({ data, onClose }) {
               <div className="flex items-start gap-3">
                 <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: C.brassLt, color: "#8C6A2A" }}><ScrollText size={14} /></div>
                 <div className="min-w-0 flex-1">
-                  <div className={`${MONO} text-[9px]`} style={{ color: C.brass }}>Official source · E{ref.index || i + 1}</div>
+                  <div className={`${MONO} flex items-center gap-2 text-[9px]`} style={{ color: C.brass }}>
+                    <span>E{ref.index || i + 1} · {ref.group}</span>
+                    {ref.cited ? <span className="rounded px-1 font-semibold" style={{ background: "#2F6B3E14", color: C.forest }}>CITED</span> : <span style={{ color: C.muted }}>retrieved</span>}
+                  </div>
                   <div className={`${SERIF} mt-1 text-[15px] font-medium`}>{ref.act_name || ref.title || "Source record"}</div>
-                  {ref.section_or_article && <div className="mt-0.5 text-xs font-medium" style={{ color: "#6E6852" }}>{ref.section_or_article}</div>}
-                  <div className="mt-2 text-[9px] font-semibold" style={{ color: C.muted }}>{ref.group}</div>
+                  {ref.section_or_article && <div className="mt-0.5 text-xs font-medium" style={{ color: "#6E6852" }}>{ref.section_or_article}{ref.page_start ? ` · p. ${ref.page_start}` : ""}</div>}
+                  {ref.snippet && <p className="mt-2 line-clamp-3 text-[11px] leading-5" style={{ color: C.muted }}>“{ref.snippet}…”</p>}
                   {ref.document_id ? <button onClick={() => setActivePdf(ref)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: C.forest }}>Verify original document <ArrowRight size={12} /></button> : (
                     <a href={ref.url || "#"} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: C.forest }}>Open source <ExternalLink size={12} /></a>
                   )}
@@ -626,8 +793,15 @@ function ReferenceSidebar({ data, onClose }) {
           {activePdf && (
             <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} className="absolute inset-0 z-10 flex flex-col bg-[#FAF8F1]">
               <div className="flex items-center justify-between border-b bg-white p-4" style={{ borderColor: C.line }}>
-                <button onClick={() => setActivePdf(null)} className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: C.muted }}><ArrowLeft size={14} /> Back to sources</button>
-                <button onClick={() => setActivePdf(null)}><X size={17} /></button>
+                <button onClick={() => setActivePdf(null)} className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: C.muted }}><ArrowLeft size={14} /> All sources</button>
+                <div className="min-w-0 px-3 text-center">
+                  <div className="truncate text-xs font-semibold">{activePdf.act_name}</div>
+                  <div className="truncate text-[10px]" style={{ color: C.muted }}>{activePdf.section_or_article} · p. {activePdf.page_start || 1}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {activePdf.document_id && <a href={`${API_BASE_URL}/pdf/${encodeURIComponent(activePdf.document_id)}#page=${activePdf.page_start || 1}`} target="_blank" rel="noreferrer" title="Open in new tab"><ExternalLink size={15} /></a>}
+                  <button onClick={onClose}><X size={17} /></button>
+                </div>
               </div>
               <div className="flex-1 p-4">
                 {activePdf.document_id ? (
@@ -653,17 +827,24 @@ function Research() {
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { id: 1, role: "assistant", type: "text", text: "Welcome to IP-SHAKTI Sahayak.\n\nAsk a question about patents, TKDL, biodiversity, GI, regulatory classification, treaties or formulation research." }
+    WELCOME_MESSAGE
   ]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [pending, setPending] = useState(null);
   const [playingText, setPlayingText] = useState(null);
   const [referenceData, setReferenceData] = useState(null);
+  const [referenceFocus, setReferenceFocus] = useState(null);
+  const [jurisdiction, setJurisdictionState] = useState(() => localStorage.getItem("ipshakti_jurisdiction") || "national");
+  const [language, setLanguageState] = useState(() => localStorage.getItem("ipshakti_language") || account?.language || "English");
+  const setJurisdiction = (v) => { localStorage.setItem("ipshakti_jurisdiction", v); setJurisdictionState(v); };
+  const setLanguage = (v) => { localStorage.setItem("ipshakti_language", v); setLanguageState(v); };
+  const tr = (key, vars) => t(key, language, vars);
+  const openReferences = (data, focus = null) => { setReferenceFocus(focus); setReferenceData(data); };
   const [chats, setChats] = useState(() => {
     try { return JSON.parse(localStorage.getItem("ipshakti_chats") || "[]"); } catch { return []; }
   });
-  const [status, setStatus] = useState("Ready");
+  const [status, setStatus] = useState("status_ready");
   const [sessionId, setSessionId] = useState(null);
   const bottomRef = useRef(null);
 
@@ -687,8 +868,8 @@ function Research() {
     if (saved) {
       try {
         let loaded = JSON.parse(saved);
-        if (loaded.length > 0 && !(loaded[0]?.type === "text" && loaded[0].text?.includes("Welcome to IP-SHAKTI Sahayak"))) {
-          loaded = [{ id: 1, role: "assistant", type: "text", text: "Welcome to IP-SHAKTI Sahayak.\n\nAsk a question about patents, TKDL, biodiversity, GI, regulatory classification, treaties or formulation research." }, ...loaded];
+        if (loaded.length > 0 && !(loaded[0]?.type === "text" && (loaded[0].i18nKey === "chat_welcome" || loaded[0].text?.includes("Welcome to IP-SHAKTI Sahayak")))) {
+          loaded = [WELCOME_MESSAGE, ...loaded];
         }
         setMessages(loaded);
         setSessionId(chatId);
@@ -707,12 +888,11 @@ function Research() {
     setMessages(prev => [...prev, { id: Date.now(), role: "user", type: "text", text: q }]);
     setInput("");
     setTyping(true);
-    setStatus("Analyzing…");
+    setStatus("status_researching");
 
     try {
       let currentSessionId = sessionId;
-      const jurisdictionMode = localStorage.getItem("ipshakti_jurisdiction") || "national";
-      const language = localStorage.getItem("ipshakti_language") || account?.language || "English";
+      const jurisdictionMode = jurisdiction;
 
       if (!currentSessionId) {
         currentSessionId = await api.createSession(jurisdictionMode, language);
@@ -731,7 +911,7 @@ function Research() {
       if (response.type === "clarification") {
         setPending(response.question);
         setTyping(false);
-        setStatus("Waiting for clarification");
+        setStatus("status_waiting");
         return;
       }
 
@@ -757,7 +937,9 @@ function Research() {
           }
           return {
             answer: typeof text === "string" ? text : String(text ?? ""),
-            standing_disclaimer: answer.standing_disclaimer ? String(answer.standing_disclaimer) : null
+            standing_disclaimer: answer.standing_disclaimer ? String(answer.standing_disclaimer) : null,
+            evidence_status: answer.evidence_status || null,
+            follow_up_questions: Array.isArray(answer.follow_up_questions) ? answer.follow_up_questions.map(String) : [],
           };
         }
         return { answer: String(answer), standing_disclaimer: null };
@@ -777,7 +959,8 @@ function Research() {
           international_answer: normalizeAnswer(response.international_answer),
           national_citations: Array.isArray(response.national_citations) ? response.national_citations : [],
           international_citations: Array.isArray(response.international_citations) ? response.international_citations : [],
-          execution_trace: Array.isArray(response.execution_trace) ? response.execution_trace : []
+          execution_trace: Array.isArray(response.execution_trace) ? response.execution_trace : [],
+          live_evidence: Array.isArray(response.live_evidence) ? response.live_evidence : [],
         }
       };
 
@@ -793,10 +976,15 @@ function Research() {
       });
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", type: "text", text: "Sorry, an error occurred while connecting to the server: " + error.message }]);
+      const msg = /rate limit|429/i.test(error.message || "")
+        ? "You're sending questions faster than the server allows. Please wait a minute and try again."
+        : /failed to fetch|networkerror/i.test(error.message || "")
+          ? "I couldn't reach the IP-SHAKTI server. Check that the backend is running and try again."
+          : "Something went wrong while researching this question: " + error.message;
+      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", type: "text", text: msg }]);
     } finally {
       setTyping(false);
-      setStatus("Ready");
+      setStatus("status_ready");
     }
   };
 
@@ -823,8 +1011,7 @@ function Research() {
 
     setPlayingText(text);
 
-    const langKey = localStorage.getItem("ipshakti_language") || account?.language || "English";
-    const langCode = LANGUAGES[langKey]?.code || "en-IN";
+    const langCode = LANGUAGES[language]?.code || "en-IN";
 
     const voices = await getVoicesAsync();
     const match = voices.find(v => v.lang === langCode) || voices.find(v => v.lang.startsWith(langCode.split("-")[0]));
@@ -841,36 +1028,39 @@ function Research() {
   };
 
   const newResearch = () => {
-    setMessages([{ id: 1, role: "assistant", type: "text", text: "Welcome to IP-SHAKTI Sahayak.\n\nAsk a question about patents, TKDL, biodiversity, GI, regulatory classification, treaties or formulation research." }]);
+    setMessages([WELCOME_MESSAGE]);
     setSessionId(null);
     setPending(null);
     setInput("");
     setReferenceData(null);
+    setReferenceFocus(null);
     setTyping(false);
-    setStatus("Ready");
+    setStatus("status_ready");
+    setMenuOpen(false);
   };
 
   const isEmptyState = messages.length === 1 && !typing && !pending;
 
   return (
+    <LangContext.Provider value={language}>
     <ErrorBoundary>
       <div className="flex h-[100dvh] overflow-hidden bg-[#FAF8F1] font-['IBM_Plex_Sans'] antialiased" style={{ color: C.ink }}>
         <SideNav open={menuOpen} onClose={() => setMenuOpen(false)} chats={chats} activeChat={sessionId} onNew={newResearch} onSelect={loadChat} />
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <AppTopBar account={account} onMenu={() => setMenuOpen(true)} />
+          <AppTopBar account={account} onMenu={() => setMenuOpen(true)} jurisdiction={jurisdiction} setJurisdiction={setJurisdiction} language={language} setLanguage={setLanguage} />
 
           <section className="min-h-0 flex-1 overflow-hidden">
             <div className="flex h-full flex-col">
               <div className="flex-1 overflow-y-auto px-3 py-5 md:px-8 md:py-7">
                 {isEmptyState ? (
-                  <EmptyState onSend={send} input={input} setInput={setInput} typing={typing} status={status} />
+                  <EmptyState onSend={send} input={input} setInput={setInput} typing={typing} status={status} jurisdiction={jurisdiction} setJurisdiction={setJurisdiction} />
                 ) : (
                   <div className="space-y-4">
                     <AnimatePresence initial={false}>
                       {messages.map(msg => (
                         <ErrorBoundary key={msg.id}>
-                          <MessageBubble msg={msg} onViewReferences={setReferenceData} onListen={listenText} playingText={playingText} />
+                          <MessageBubble msg={msg} onViewReferences={openReferences} onListen={listenText} playingText={playingText} onFollowUp={(q) => send(q)} />
                         </ErrorBoundary>
                       ))}
                     </AnimatePresence>
@@ -891,7 +1081,7 @@ function Research() {
                         onChange={e => setInput(e.target.value)}
                         onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input) } }}
                         rows={1}
-                        placeholder="Ask about patentability, TKDL, ABS compliance, GI, or formulation classification…"
+                        placeholder={tr("chat_placeholder")}
                         className="min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm outline-none"
                       />
                       <button disabled={!input.trim() || typing} onClick={() => send(input)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl disabled:opacity-35" style={{ background: C.forest, color: C.parchment }}>
@@ -899,7 +1089,7 @@ function Research() {
                       </button>
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[9px]" style={{ color: C.muted }}>
-                      <span>{status}</span><span>Information, not legal advice.</span>
+                      <span className="flex items-center gap-3"><ModeSelect jurisdiction={jurisdiction} setJurisdiction={setJurisdiction} /><span>{tr(status)}</span></span><span>{tr("not_legal_advice")}</span>
                     </div>
                   </div>
                 </div>
@@ -912,9 +1102,10 @@ function Research() {
           </div>
         </main>
 
-        {referenceData && <ReferenceSidebar data={referenceData} onClose={() => setReferenceData(null)} />}
+        {referenceData && <ReferenceSidebar key={referenceFocus?.chunk_id || "all"} data={referenceData} focus={referenceFocus} onClose={() => { setReferenceData(null); setReferenceFocus(null); }} />}
       </div>
     </ErrorBoundary>
+    </LangContext.Provider>
   );
 }
 

@@ -51,3 +51,18 @@ def verify_user_email(email: str):
     conn = _get_conn()
     conn.execute("UPDATE users SET is_verified = 1 WHERE email = ?", (email,))
     conn.commit()
+
+
+# Public demo account, shown on the login page so reviewers can try the app
+# without signing up. Override or disable (DEMO_EMAIL="") via environment.
+DEMO_EMAIL = os.environ.get("DEMO_EMAIL", "demo@ipshakti.app")
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "demo1234")
+
+
+def ensure_demo_user() -> None:
+    if not DEMO_EMAIL or get_user_by_email(DEMO_EMAIL):
+        return
+    try:
+        create_user(DEMO_EMAIL, DEMO_PASSWORD, "Demo User", "IP-SHAKTI Demo", "English")
+    except Exception:
+        pass  # another worker created it first

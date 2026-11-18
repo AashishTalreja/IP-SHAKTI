@@ -4,7 +4,16 @@ import { Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import AuthLayout from "./AuthLayout";
 
-import { LANGUAGES } from "./i18n";function Field({ label, type="text", value, onChange, error, as="input", children, ...props }) {
+import { LANGUAGES } from "./i18n";
+
+// Public demo login shown on the sign-in page (seeded by the backend at startup:
+// see ensure_demo_user in backend/services/auth.py). Set VITE_DEMO_EMAIL="" to hide it.
+const DEMO_ACCOUNT = {
+  email: import.meta.env.VITE_DEMO_EMAIL ?? "demo@ipshakti.app",
+  password: import.meta.env.VITE_DEMO_PASSWORD ?? "demo1234",
+};
+
+function Field({ label, type="text", value, onChange, error, as="input", children, ...props }) {
   const [focused, setFocused] = useState(false);
   const Tag = as;
 
@@ -172,9 +181,42 @@ function AuthCard({ mode, onSwitchMode, onSubmit }) {
     }
   };
 
+  const loginWithDemo = async () => {
+    const demo = { email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password };
+    setForm(f => ({ ...f, ...demo }));
+    setErrors({});
+    setServerError("");
+    setLoading(true);
+    try {
+      await onSubmit?.({ mode: "login", ...form, ...demo });
+    } catch (err) {
+      setServerError(err?.message || "Demo login failed. Is the backend running?");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <motion.div animate={controls}>
       <ModeSwitch mode={mode} onSwitch={onSwitchMode}/>
+
+      {mode === "login" && DEMO_ACCOUNT.email && (
+        <div className="mb-6 rounded-xl border border-[#D7C18F] bg-[#F4E8CB]/50 p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#8C6A2A]">Demo account</div>
+          <div className="mt-2 space-y-0.5 font-mono text-[13px] text-[#26312A]">
+            <div>Email: <span className="select-all">{DEMO_ACCOUNT.email}</span></div>
+            <div>Password: <span className="select-all">{DEMO_ACCOUNT.password}</span></div>
+          </div>
+          <button
+            type="button"
+            onClick={loginWithDemo}
+            disabled={loading}
+            className="mt-3 w-full rounded-md bg-[#1F3D2B] py-2.5 text-sm font-semibold text-[#F7F3E9] transition hover:bg-[#25552F] disabled:opacity-60"
+          >
+            {loading ? "Signing in…" : "Use demo account"}
+          </button>
+        </div>
+      )}
 
       <AnimatePresence mode="wait">
         <motion.form
