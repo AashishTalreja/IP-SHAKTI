@@ -1,3 +1,5 @@
 {
-  "act_name": "Drugs and Cosmetics Rules, 1945"
+  "act_name": "Drugs and Cosmetics Rules, 1945",
+  "include_pages_matching": "ayurved|siddha|unani|\\bASU\\b|cosmetic(?!s rules|s act|s \\(amendment)",
+  "_include_pages_note": "Only the ASU (Ayurveda, Siddha, Unani) and cosmetics provisions are indexed; the remaining ~850 pages cover allopathic drugs and add retrieval noise. The negative lookahead skips the 'Drugs and Cosmetics Rules' running header."
 }

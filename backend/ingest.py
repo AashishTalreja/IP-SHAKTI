@@ -19,7 +19,8 @@ from services.embeddings import FastEmbedEmbeddings
 load_dotenv()
 
 CORPUS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Corpus'))
-CHROMA_DB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'chroma_db'))
+# See retriever.py: keep this outside OneDrive-synced folders (CHROMA_DB_DIR in .env).
+CHROMA_DB_DIR = os.path.abspath(os.getenv('CHROMA_DB_DIR') or os.path.join(os.path.dirname(__file__), '..', 'chroma_db'))
 REGISTRY_PATH = os.path.join(os.path.dirname(__file__), 'registry.json')
 
 # Embedding model is env-configurable. Changing this requires a full re-ingestion
@@ -29,6 +30,8 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-large")
 # Collection suffix — must match COLLECTION_SUFFIX in retriever.py.
 # Set to '_v2' (default) or bump to '_v3' when running a clean Phase 3 re-ingest.
 COLLECTION_SUFFIX: str = os.getenv("COLLECTION_SUFFIX", "_v3")
+INGEST_OCR: bool = os.getenv("INGEST_OCR", "false").lower() == "true"
+INGEST_HISTORY: bool = os.getenv("INGEST_HISTORY", "false").lower() == "true"
 
 embeddings = FastEmbedEmbeddings(model_name=EMBEDDING_MODEL)
 
@@ -282,13 +285,15 @@ def build_registry_from_files() -> dict:
         
         act_dir = pdf_path.parent
         display_act_name = act_id.replace('-', ' ').title()
-        
+        page_filter = None
+
         meta_path = act_dir / "meta.json"
         if meta_path.exists():
             try:
                 with open(meta_path, 'r', encoding='utf-8') as f:
                     meta = json.load(f)
                     display_act_name = meta.get('act_name', display_act_name)
+                    page_filter = meta.get('include_pages_matching')
             except Exception as e:
                 print(f"Warning: could not read meta.json at {meta_path}: {e}")
 
@@ -341,7 +346,8 @@ def build_registry_from_files() -> dict:
                             "is_latest_consolidated": False,
                             "supersedes": None,
                             "superseded_by": None,
-            "file_path_local": file_path
+            "file_path_local": file_path,
+            "page_filter": page_filter,
         }
         
         if act_id not in act_versions:
@@ -386,27 +392,41 @@ def build_registry_from_files() -> dict:
     return registry
 
 
-def parse_pdf_to_markdown(file_path: str):
+def parse_pdf_to_markdown(file_path: str, page_filter: str = None):
     """
     Fast markdown extraction using PyMuPDF RAG.
     If the document has no extractable text (e.g. pure scanned image),
     fall back to pymupdf4llm's OCR layout engine with a live progress bar.
+
+    page_filter: regex; only pages whose plain text matches it (plus one page of
+    context either side) are layout-parsed. Filtering before parsing matters —
+    the layout pass is the slow part (minutes for the 963-page Drugs Rules).
     """
     import pymupdf
     import pymupdf4llm.helpers.pymupdf_rag as rag
 
     has_text = False
+    keep = None
     try:
         with pymupdf.open(file_path) as doc:
             for page in doc[:min(5, len(doc))]:
                 if len(page.get_text().strip()) > 30:
                     has_text = True
                     break
+            if page_filter:
+                pattern = re.compile(page_filter, re.IGNORECASE)
+                hits = {i for i in range(len(doc)) if pattern.search(doc[i].get_text())}
+                keep = sorted({j for i in hits for j in (i - 1, i, i + 1) if 0 <= j < len(doc)})
+                print(f"  [page filter] keeping {len(keep)}/{len(doc)} pages", flush=True)
     except Exception:
         has_text = False
 
     if has_text:
-        return rag.to_markdown(file_path, page_chunks=True)
+        return rag.to_markdown(file_path, page_chunks=True, pages=keep)
+    elif not INGEST_OCR:
+        # OCR of large scanned PDFs takes hours on CPU; opt in with INGEST_OCR=true.
+        print("  [scanned document detected - skipping (set INGEST_OCR=true to OCR it)]", flush=True)
+        return None
     else:
         print("  [scanned document detected - enabling OCR layout parser with progress]", flush=True)
         return pymupdf4llm.to_markdown(file_path, page_chunks=True, show_progress=True)
@@ -434,7 +454,18 @@ def ingest_corpus():
         file_path = data.pop("file_path_local") # Remove before saving to JSON
 
         # Idempotency check — skip unchanged PDFs
-        if document_id in old_registry and old_registry[document_id].get("pdf_hash") == data["pdf_hash"] and old_registry[document_id].get("is_latest_consolidated") == data["is_latest_consolidated"]:
+        page_filter = data.pop("page_filter", None)
+
+        # The retriever only queries *_current collections; superseded versions are
+        # registered (so their PDFs stay viewable) but only embedded on request.
+        if not data["is_latest_consolidated"] and not INGEST_HISTORY:
+            if document_id not in old_registry:
+                saved_registry[document_id] = {**data, "indexed": False}
+            print(f"Skipping embedding for superseded {filename} (set INGEST_HISTORY=true to index it)", flush=True)
+            total_skipped += 1
+            continue
+
+        if document_id in old_registry and old_registry[document_id].get("indexed", True) and old_registry[document_id].get("pdf_hash") == data["pdf_hash"] and old_registry[document_id].get("is_latest_consolidated") == data["is_latest_consolidated"]:
             print(f"Skipping {filename} (already ingested with same hash and status)", flush=True)
             total_skipped += 1
             continue
@@ -453,9 +484,11 @@ def ingest_corpus():
         print(f"Ingesting {data['source_pdf_path']} (Current: {data['is_latest_consolidated']}) ...", flush=True)
 
         try:
-            pages = parse_pdf_to_markdown(file_path)
+            pages = parse_pdf_to_markdown(file_path, page_filter)
         except Exception as e:
             print(f"Error reading {file_path}: {e}", flush=True)
+            continue
+        if pages is None:
             continue
 
         # ── Build full_text: clean each page before concatenation ────
@@ -507,7 +540,9 @@ def ingest_corpus():
                     "related_refs": json.dumps([]),
                 }
 
-                doc = Document(page_content=chunk, metadata=metadata)
+                # Contextual chunk header: many chunks never name their act or
+                # section in the body, so embed them with that context attached.
+                doc = Document(page_content=f"{data['act_name']} | {section_label}\n{chunk}", metadata=metadata)
                 docs.append(doc)
                 ids.append(chunk_id)
 
@@ -529,7 +564,7 @@ def ingest_corpus():
                 print(f"  [dedup] dropped {dropped} duplicate chunks", flush=True)
 
             vectorstore = get_collection(data["jurisdiction"], data["is_latest_consolidated"])
-            BATCH_SIZE = 16
+            BATCH_SIZE = 64
             total_batches = (len(deduped_docs) + BATCH_SIZE - 1) // BATCH_SIZE
             print(f"  → Embedding {len(deduped_docs)} chunks across {total_batches} batches...", flush=True)
             for i in range(0, len(deduped_docs), BATCH_SIZE):

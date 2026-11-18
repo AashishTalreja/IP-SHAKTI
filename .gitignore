@@ -43,3 +43,8 @@ presentation.md
 graphify-out/
 technical_implementation.md
 agents.md
+IP-SHAKTI_Complete_Guide.pdf
+# Local run logs and registry backups
+*.log
+backend/registry.v3.json
+backend/eval/results/smoke_*.jsonl
