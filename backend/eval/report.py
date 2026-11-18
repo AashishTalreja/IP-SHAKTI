@@ -11,6 +11,7 @@ import json
 import os
 import re
 import statistics
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
@@ -130,6 +131,8 @@ def main():
     json.dump(out, open(os.path.join(RES, "summary.json"), "w", encoding="utf-8"), indent=1)
 
     lines = ["# IP-SHAKTI evaluation report", ""]
+    if len(sys.argv) > 2 and sys.argv[1] == "--note":
+        lines += [f"> **Note:** {sys.argv[2]}", ""]
     if out["retrieval"]:
         lines += ["## Retrieval (no LLM; same index for both systems)", "",
                   "| Metric | Baseline | Improved |", "|---|---|---|"]
