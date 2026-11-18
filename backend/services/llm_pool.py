@@ -196,6 +196,28 @@ def get_aws_llm(json_mode: bool = False, temperature: float = 0):
     return llm, "AWS_BEDROCK"
 
 
+_client_cache: dict[tuple, ChatGroq] = {}
+_client_cache_lock = threading.Lock()
+
+
+def _chat_groq(model: str, api_key: str, temperature: float) -> ChatGroq:
+    """ChatGroq with reasoning effort capped for reasoning models: gpt-oss hidden
+    reasoning tokens count against Groq's tokens-per-minute quota.
+
+    Instances are cached: constructing one builds new HTTP clients that reload the
+    CA bundle (~1.5 s each on a laptop CPU), which used to cost 6-7 s per node —
+    far more than the Groq call itself (~0.5-2 s)."""
+    effort = os.getenv("LLM_REASONING_EFFORT", "low").strip()
+    key = (model, api_key, temperature, effort)
+    with _client_cache_lock:
+        llm = _client_cache.get(key)
+        if llm is None:
+            kwargs = {"reasoning_effort": effort} if effort and "gpt-oss" in model else {}
+            llm = ChatGroq(model=model, api_key=api_key, temperature=temperature, **kwargs)
+            _client_cache[key] = llm
+        return llm
+
+
 def get_groq_llm(json_mode: bool = False, model_override: Optional[str] = None, temperature: float = 0):
     slot = next_active_key()
     model_name = model_override or os.getenv("LLM_MODEL", "openai/gpt-oss-20b")
@@ -205,17 +227,9 @@ def get_groq_llm(json_mode: bool = False, model_override: Optional[str] = None, 
         return llm.bind(response_format={"type": "json_object"}) if json_mode else llm
 
     if slot is None:
-        primary = _configure(ChatGroq(
-            model=model_name,
-            api_key=os.getenv("GROQ_API_KEY", ""),
-            temperature=temperature,
-        ))
+        primary = _configure(_chat_groq(model_name, os.getenv("GROQ_API_KEY", ""), temperature))
         if fallback_model != model_name:
-            fallback = _configure(ChatGroq(
-                model=fallback_model,
-                api_key=os.getenv("GROQ_API_KEY", ""),
-                temperature=temperature,
-            ))
+            fallback = _configure(_chat_groq(fallback_model, os.getenv("GROQ_API_KEY", ""), temperature))
             primary = primary.with_fallbacks([fallback])
         return primary, "GROQ_API_KEY"
 
@@ -226,21 +240,17 @@ def get_groq_llm(json_mode: bool = False, model_override: Optional[str] = None, 
         others = [active[(idx + i) % len(active)] for i in range(1, min(7, len(active)))]
     except StopIteration:
         others = []
-    primary = _configure(ChatGroq(model=model_name, api_key=slot.api_key, temperature=temperature))
+    primary = _configure(_chat_groq(model_name, slot.api_key, temperature))
     fallbacks = []
     if fallback_model != model_name:
-        fallbacks.append(_configure(ChatGroq(
-            model=fallback_model,
-            api_key=slot.api_key,
-            temperature=temperature,
-        )))
+        fallbacks.append(_configure(_chat_groq(fallback_model, slot.api_key, temperature)))
     fallbacks.extend(
-        _configure(ChatGroq(model=model_name, api_key=s.api_key, temperature=temperature))
+        _configure(_chat_groq(model_name, s.api_key, temperature))
         for s in others
     )
     if fallback_model != model_name:
         fallbacks.extend(
-            _configure(ChatGroq(model=fallback_model, api_key=s.api_key, temperature=temperature))
+            _configure(_chat_groq(fallback_model, s.api_key, temperature))
             for s in others
         )
     if fallbacks:

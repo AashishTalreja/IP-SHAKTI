@@ -42,6 +42,7 @@ from services.classifier import classify_step
 from services import retriever as retriever_svc
 from services.connector import LiveRegistryConnector
 from services import llm_pool
+from services import i18n
 from services import mongo_store
 from services.llm_pool import parse_json_robust, call_json_with_fallback, record_failure, next_active_key
 from services.mongo_store import cache_get, cache_set
@@ -52,6 +53,18 @@ logger = logging.getLogger("graph.nodes")
 # ── LLM config ─────────────────────────────────────────────────────────────────
 
 SIMILARITY_THRESHOLD: float = retriever_svc.SIMILARITY_THRESHOLD
+MAX_CLARIFICATION_ATTEMPTS: int = int(os.getenv("MAX_CLARIFICATION_ATTEMPTS", "2"))
+# Per-task LLM calls that hybrid retrieval made largely redundant. Each costs one
+# Groq call per research task (up to 2 x 6 per query), so they are opt-in.
+ENABLE_QUERY_EXPANSION: bool = os.getenv("ENABLE_QUERY_EXPANSION", "false").lower() == "true"
+ENABLE_REFERENCE_HOP: bool = os.getenv("ENABLE_REFERENCE_HOP", "false").lower() == "true"
+MAX_RESEARCH_TASKS: int = int(os.getenv("MAX_RESEARCH_TASKS", "4"))
+# Evidence chunks per task and in total that go into one generation prompt
+# (Groq free tier allows 8k tokens/minute, reasoning tokens included).
+EVIDENCE_PER_TASK: int = int(os.getenv("EVIDENCE_PER_TASK", "4"))
+MAX_EVIDENCE: int = int(os.getenv("MAX_EVIDENCE", "10"))
+EVIDENCE_CHARS: int = int(os.getenv("EVIDENCE_CHARS", "1100"))
+
 DISCLOSURE_FIELD_KEYS = [
     "ip_regimes_applicable",
     "patentability_posture",
@@ -305,6 +318,41 @@ _OUT_OF_SCOPE_SIGNALS: list[str] = [
 ]
 
 
+_GREETING_RE = re.compile(
+    r"^\s*(?:hi+|hii+|hello+|hey+|hiya|yo|namaste|namaskar|नमस्ते|नमस्कार|good\s+(?:morning|afternoon|evening|day)|"
+    r"thanks?(?:\s+you)?|thank\s+you|thx|ok(?:ay)?|cool|great|bye|goodbye|"
+    r"who\s+are\s+you|what\s+can\s+you\s+do|what\s+do\s+you\s+do|help|how\s+are\s+you)"
+    r"(?:\s+(?:there|sahayak|ip[- ]?shakti|bot|again))?[\s!.?,]*$",
+    re.IGNORECASE,
+)
+_GREETING_REPLY = (
+    "Namaste! I'm **IP-SHAKTI Sahayak**, a research assistant for intellectual-property and regulatory "
+    "questions about Ayurveda and AYUSH products.\n\n"
+    "I can help with:\n"
+    "- **Patents** — what is patentable, Section 3(d)/3(p), traditional knowledge, filing abroad\n"
+    "- **Trade marks, GI, copyright and designs**\n"
+    "- **Biodiversity / ABS** — NBA approvals and benefit sharing for herbal resources\n"
+    "- **Regulation** — Drugs & Cosmetics Act and Rules, FSSAI / Ayurveda Aahara, advertising limits\n"
+    "- **International** — TRIPS, PCT, CBD, Nagoya Protocol, WIPO GRATK treaty\n\n"
+    "Ask a question, or describe your product and I'll work out which rules apply. "
+    "Every answer cites the statute it relies on."
+)
+_GREETING_SUGGESTIONS = (
+    "Is traditional knowledge patentable under Section 3(p)?",
+    "Do I need NBA approval to patent an invention based on Indian herbs?",
+    "What licence do I need to manufacture an Ayurvedic medicine?",
+)
+
+# Words that indicate the user is describing their own product/formulation,
+# which is when the yes/no classification questionnaire is useful.
+_PRODUCT_SIGNAL_RE = re.compile(
+    r"\b(?:my|our|we|i)\b.{0,40}\b(?:product|formulation|medicine|drug|oil|cream|lotion|tablet|capsule|churna|"
+    r"powder|syrup|tea|extract|supplement|cosmetic|brand|make|making|manufactur\w*|develop\w*|launch\w*|sell\w*)"
+    r"|\b(?:formulation|churna|churnam|kwath|asava|arishta|bhasma|vati|ghrita|taila|lehyam|chyawanprash)\b",
+    re.IGNORECASE,
+)
+
+
 def detect_intent(state: AgentState) -> dict[str, Any]:
     """
     Zero-cost intent gate: classify the user's query as informational or
@@ -327,6 +375,28 @@ def detect_intent(state: AgentState) -> dict[str, Any]:
 
     if not query:
         return {"query_intent": "unknown", "execution_trace": trace}
+
+    # Greetings / small talk get a direct reply — no retrieval, no LLM call.
+    if _GREETING_RE.match(query):
+        trace.append("[INTENT] Greeting / small talk — replying directly")
+        lang = i18n.effective_language(state.get("language"), query)
+        welcome = {
+            "answer": i18n.GREETING.get(lang, _GREETING_REPLY),
+            "follow_up_questions": list(i18n.GREETING_SUGGESTIONS.get(lang, _GREETING_SUGGESTIONS)),
+            "standing_disclaimer": None,
+        }
+        mode = state.get("jurisdiction_mode", "national")
+        return {
+            "query_intent": "greeting",
+            "formulation_category": "informational",
+            "pending_clarification": None,
+            "overall_status": "GREETING",
+            "national_answer": welcome if mode != "international" else None,
+            "international_answer": welcome if mode == "international" else None,
+            "national_citations": [],
+            "international_citations": [],
+            "execution_trace": trace,
+        }
 
     # General questions still try the corpus first, then fall back to web search.
     if any(sig in query for sig in _OUT_OF_SCOPE_SIGNALS):
@@ -362,8 +432,21 @@ def detect_intent(state: AgentState) -> dict[str, Any]:
             "execution_trace": trace,
         }
 
-    # Ambiguous — fall through to auto_classify heuristics
-    trace.append("[INTENT] Query intent ambiguous — proceeding to keyword classifier")
+    # The yes/no gate tree only makes sense when the user is describing a product.
+    # Anything else that matched no pattern ("hi there, can you help", "patent
+    # basics", one-word topics) is treated as a normal question instead of
+    # trapping the user in the questionnaire.
+    if not _PRODUCT_SIGNAL_RE.search(query):
+        trace.append("[INTENT] No product described — treating as an informational question")
+        return {
+            "query_intent": "informational",
+            "formulation_category": "informational",
+            "pending_clarification": None,
+            "clarification_attempts": 0,
+            "execution_trace": trace,
+        }
+
+    trace.append("[INTENT] Product described but intent ambiguous — proceeding to classifier")
     return {
         "query_intent": "unknown",
         "execution_trace": trace,
@@ -602,7 +685,7 @@ def classify_formulation(state: AgentState) -> dict[str, Any]:
 
 _SUPERVISOR_SYSTEM = """\
 You are the Lead Researcher for IP-SHAKTI.
-Decompose the user's query into the minimum number of independent research tasks necessary to answer it, subject to a maximum of 6 tasks. For factual questions outside IP or regulatory law, create one general-information task instead of refusing.
+Decompose the user's query into the minimum number of independent research tasks necessary to answer it, subject to a maximum of 4 tasks. A question about a single provision needs exactly one task. For factual questions outside IP or regulatory law, create one general-information task instead of refusing.
 
 If the user's query is inappropriate, violates safety guidelines, or you must refuse the request, you can express this by setting the "status" field to "cannot_process" and providing a "reason".
 
@@ -625,9 +708,10 @@ Return ONLY a JSON object matching this schema:
 
 Ensure you specify "national" or "international" for the jurisdiction correctly based on the domain (e.g., Patents Act is national, WIPO is international).
 The "domains" field must be an array containing one or more of the allowed domain strings. Use multiple domains if a question spans across regimes (e.g., both biodiversity and patent). For factual questions outside IP/regulatory law, use ["general"] so the corpus is checked without legal-act filters.
-CRITICAL: If the user query mentions herbs, plants, natural ingredients, or Ayurveda (e.g. turmeric, aloe vera, neem), you MUST generate at least one task explicitly searching for "Traditional Knowledge patentability exception Patents Act 1970 Section 3(p)" and another searching for "Biological Diversity Act requirements access to biological resources". Do not just search for the specific plant name, as legal texts use generalized terms.
+If the user asks about PATENTING or COMMERCIALISING a product based on herbs, plants or Ayurvedic knowledge (e.g. turmeric, neem), include a task for "traditional knowledge not an invention Patents Act 1970 Section 3(p)" and one for "Biological Diversity Act approval access biological resources". Do not just search for the plant name, as legal texts use generalized terms.
 CRITICAL: If a user asks about a bare section number (e.g. "Section 3(p)") in the context of patentability, you MUST explicitly include "Patents Act 1970" in the question field unless another Act is named.
-CRITICAL: The "question" field is passed directly to a semantic vector database. It MUST be a concise string of relevant keywords (legal keywords for legal queries, factual subject keywords for general queries). DO NOT use conversational sentences like 'Is the compound patentable?'.
+Always name the Act/treaty and the section/article number in the question when the user gives them (e.g. "Patents Act 1970 Section 3(d) new form of known substance efficacy").
+CRITICAL: The "question" field is passed directly to a hybrid keyword + semantic search engine. It MUST be a concise string of relevant keywords (legal keywords for legal queries, factual subject keywords for general queries). DO NOT use conversational sentences like 'Is the compound patentable?'.
 No markdown formatting, just the raw JSON object.
 """
 
@@ -770,6 +854,24 @@ def supervisor(state: AgentState) -> dict[str, Any]:
         t["priority"] = t.get("priority", "medium")
         valid_tasks.append(t)
         
+    if len(valid_tasks) > MAX_RESEARCH_TASKS:
+        trace.append(f"[SUPERVISOR] Capping {len(valid_tasks)} tasks to {MAX_RESEARCH_TASKS}.")
+        valid_tasks = valid_tasks[:MAX_RESEARCH_TASKS]
+
+    # In "both" mode each jurisdiction gets its own isolated answer, so make sure
+    # neither one is generated with zero research tasks behind it.
+    if valid_tasks and mode == "both":
+        for j in ("national", "international"):
+            if not any(t["jurisdiction"] == j for t in valid_tasks):
+                valid_tasks.append({
+                    "id": f"T{len(valid_tasks) + 1}",
+                    "question": state["raw_query"],
+                    "domains": ["international_ip" if j == "international" else "general"],
+                    "jurisdiction": j,
+                    "priority": "medium",
+                })
+                trace.append(f"[SUPERVISOR] Added fallback {j} task so both jurisdictions are researched.")
+
     if not valid_tasks:
         trace.append("[SUPERVISOR] Task decomposition failed or empty, using fallback task.")
         valid_tasks = [{
@@ -843,11 +945,13 @@ def worker(state: AgentState) -> dict[str, Any]:
         return {}
         
     task = tasks[idx]
-    
-    # --- QUERY EXPANSION (Fix 2: expansion_cache + call_json_with_fallback) ---
+
+    # --- QUERY EXPANSION (optional; hybrid BM25+dense retrieval covers most of what it added) ---
     exp_cache_key = hashlib.sha1(task['question'].strip().lower().encode()).hexdigest()
     cached_exp = cache_get("expansion_cache", exp_cache_key)
-    if cached_exp and isinstance(cached_exp, dict) and cached_exp.get("keywords"):
+    if not ENABLE_QUERY_EXPANSION:
+        expansion_result = ""
+    elif cached_exp and isinstance(cached_exp, dict) and cached_exp.get("keywords"):
         expansion_result = cached_exp["keywords"]
         trace.append(f"[WORKER] Expansion cache hit ({exp_cache_key[:8]}).")
     else:
@@ -890,10 +994,11 @@ def worker(state: AgentState) -> dict[str, Any]:
     # max_hops=1: hop 0 is the initial retrieval; one follow-up hop is
     # allowed. Hops 2-3 rarely add distinct chunks but always cost an
     # extra Groq call. Cut to 1 to reduce latency by ~12-18 s per request.
-    max_hops = 1
+    max_hops = 1 if ENABLE_REFERENCE_HOP else 0
     hop = 0
     all_chunks = {c["chunk_id"]: c for c in chunks}
-    
+    unresolved = list(state.get("unresolved_references") or [])
+
     while hop < max_hops:
         hop += 1
         if not all_chunks:
@@ -924,7 +1029,6 @@ Return JSON: {hop_schema}"""
         # Retrieve additional chunks for the missing references
         from services.knowledge_graph import resolve_reference
         new_chunks_found = False
-        unresolved = state.get("unresolved_references", [])
         for ref in missing:
             doc_ids = resolve_reference(ref)
             if not doc_ids:
@@ -950,10 +1054,6 @@ Return JSON: {hop_schema}"""
                     all_chunks[rc["chunk_id"]] = rc
                     new_chunks_found = True
                     
-        # Update state with unresolved references
-        if "unresolved_references" not in state:
-            state["unresolved_references"] = unresolved
-        
         if not new_chunks_found:
             trace.append(f"[WORKER] Hop {hop} retrieved no new distinct chunks. Sub-loop terminating.")
             break
@@ -980,7 +1080,7 @@ Return JSON: {hop_schema}"""
         "abstain_reason": reason if not sufficient else None
     }
     
-    trace.append(f"[WORKER] {task['id']} retrieved {len(final_chunks)} chunks (after {hop-1} extra hops). Sufficient: {sufficient}")
+    trace.append(f"[WORKER] {task['id']} retrieved {len(final_chunks)} chunks ({hop} reference hops). Sufficient: {sufficient}")
     if not sufficient:
         # Fix 2: distinguish zero-content vs errored retrieval
         if len(final_chunks) == 0:
@@ -995,7 +1095,8 @@ Return JSON: {hop_schema}"""
         "task_results": current_results,
         "worker_index": idx + 1,
         "execution_trace": trace,
-        "llm_calls_made": calls
+        "llm_calls_made": calls,
+        "unresolved_references": unresolved,
     }
 
 
@@ -1013,6 +1114,7 @@ def parallel_worker(state: AgentState) -> dict[str, Any]:
     trace = list(state.get("execution_trace", []))
     existing_results = list(state.get("task_results", []))  # pre-skipped tasks from supervisor
     total_calls = state.get("llm_calls_made", 0)
+    unresolved = list(state.get("unresolved_references") or [])
 
     if not tasks:
         trace.append("[PARALLEL_WORKER] No tasks to run.")
@@ -1038,7 +1140,9 @@ def parallel_worker(state: AgentState) -> dict[str, Any]:
                 existing_results.extend(new_results)
                 # Merge traces
                 trace.extend(result.get("execution_trace", []))
-                total_calls += result.get("llm_calls_made", 0)
+                # Each worker starts from the base count, so add only its own calls.
+                total_calls += result.get("llm_calls_made", 0) - state.get("llm_calls_made", 0)
+                unresolved.extend(r for r in result.get("unresolved_references", []) if r not in unresolved)
             except Exception as exc:
                 trace.append(f"[PARALLEL_WORKER] Task {task_id} raised exception: {exc}")
 
@@ -1047,6 +1151,7 @@ def parallel_worker(state: AgentState) -> dict[str, Any]:
         "task_results": existing_results,
         "worker_index": len(tasks),   # mark loop as complete
         "llm_calls_made": total_calls,
+        "unresolved_references": unresolved,
         "execution_trace": trace,
     }
 
@@ -1138,145 +1243,93 @@ def evidence_verification(state: AgentState) -> dict[str, Any]:
 # 3. generate — 1 Groq call per active jurisdiction, NEVER blended
 # ══════════════════════════════════════════════════════════════════════════════
 
-_DISCLOSURE_SYSTEM = """You are IP-SHAKTI, an IP & regulatory research assistant specialising in Indian IP and pharmaceutical law.
-
-You will receive a user's query, an evidence mode (VERIFIED / PARTIAL / WEB_ONLY / UNVERIFIED), and per-task evidence blocks.
-
---- OUTPUT FORMAT (follow exactly) ---
-
-Your final output must be ONLY a valid JSON object matching this schema:
-{{
-  "answer": "Your complete legal analysis and answer here. Use markdown headings and bullet points for readability. Do NOT use boilerplate headers like 'Conclusion'.",
-  "follow_up_questions": ["Specific follow-up question 1", "Specific follow-up question 2"]
-}}
-
---- EVIDENCE RULES ---
-
-MODE = VERIFIED  (5 or more tasks VERIFIED, or header says VERIFIED)
-  - Address every legal issue raised by the query in your `answer`.
-  - Every claim MUST cite from the VERIFIED evidence blocks using [act_id:Section N].
-
-MODE = PARTIAL   (1 to 4 tasks VERIFIED)
-  - Answer VERIFIED issues from corpus evidence.
-  - For each INSUFFICIENT task, use provided live web evidence if available and mark those claims UNVERIFIED.
-  - If no live evidence is available for a gap, provide a cautious best-effort answer and mark it UNVERIFIED.
-  - FORBIDDEN: blanket refusal or "insufficient evidence to provide conclusive answer".
-
-MODE = WEB_ONLY  (0 tasks VERIFIED, live web evidence exists)
-  - Answer from the supplied live web evidence, not from imagined sources.
-  - Clearly mark the answer UNVERIFIED because the local corpus did not confirm it.
-  - Do not invent statute citations or use corpus citation syntax; refer to supplied web sources by title or URL if useful.
-
-MODE = UNVERIFIED  (0 tasks VERIFIED and no live web evidence)
-  - Give a cautious best-effort answer from general knowledge and clearly label it UNVERIFIED.
-  - State that neither the corpus nor web search verified it. Do not invent citations or use corpus citation syntax.
-
-General rules:
-- Use VERIFIED corpus evidence for corpus-supported legal claims.
-- For corpus gaps, use supplied live evidence when available. Never invent facts or citations.
-- Structure sections around the USER'S QUESTION naturally.
-- If validation_feedback is provided, remove the flagged claim only. Do not add new claims.
-- Do NOT output markdown code fences around the JSON.
+_ANSWER_SYSTEM = """\
+You are IP-SHAKTI Sahayak, a legal research assistant for Indian and international intellectual-property and regulatory law, focused on Ayurveda / AYUSH products.
+You are answering for the {jurisdiction_label} jurisdiction ONLY. Do not discuss the other jurisdiction's law.
+{category_instruction}
+HOW TO ANSWER
+1. Open with a direct one- or two-sentence answer to the question (the rule, or yes/no with the key condition). Then explain.
+2. Ground every legal statement in the CORPUS EVIDENCE and cite it inline with its tag, e.g. "...is not an invention [E2]." Cite only tags that appear in the evidence. Never invent acts, section numbers or tags.
+3. Name the act and section/article from the evidence header, and quote or closely paraphrase the operative statutory words.
+4. If the evidence does not cover part of the question, say so plainly. For that part you may use WEB EVIDENCE, citing it as [W1] etc. and marking it "(unverified web source)", or widely known general information marked "(not verified in corpus)".
+5. If there is NO corpus evidence at all, begin the answer with "UNVERIFIED:" and keep it short and cautious.
+6. Use short markdown paragraphs or bullets, roughly 120-350 words. No "Conclusion" heading, no legal-advice disclaimer (one is added separately), and no follow-up questions inside "answer" (they go in "follow_up_questions").
+7. Never state a legal requirement (licence type, authority, rule number) that is not in the evidence as if it were verified.
+8. If VALIDATION FEEDBACK is given, fix exactly the flagged problem and keep everything else that was supported.
 {language_instruction}
-"""
+Return ONLY a JSON object, no code fences:
+{{"answer": "<markdown answer with inline [E#] citations>", "follow_up_questions": ["<short follow-up the user may ask next>", "<another>"]}}"""
 
-_INFORMATIONAL_SYSTEM = """\
-You are IP-SHAKTI, an assistant with expertise in Intellectual Property and regulatory law for India.
+_CATEGORY_GUIDANCE = {
+    "cosmetic": "external-use cosmetic with no therapeutic claim (Drugs and Cosmetics Act/Rules cosmetic provisions)",
+    "ayurveda_aahar": "Ayurveda Aahara / food product without therapeutic claims (Food Safety and Standards Act and FSSAI regulations)",
+    "classical": "classical Ayurvedic drug made exactly per an authoritative First-Schedule text (Section 3(a) Drugs and Cosmetics Act)",
+    "phytopharmaceutical": "phytopharmaceutical drug: purified, standardised single-plant extract (Drugs and Cosmetics Rules)",
+    "proprietary": "patent or proprietary Ayurvedic medicine (Section 3(h) Drugs and Cosmetics Act, Rule 158-B)",
+    "new_drug": "new drug requiring pre-clinical and clinical data",
+}
 
-The user is asking an informational or factual question. Answer it directly and helpfully in a natural, cohesive format.
+_CITE_GROUP_RE = re.compile(r"\[\s*((?:E|W)\s*\d+(?:\s*[,;]\s*(?:E|W)?\s*\d+)+)\s*\]")
+_CITE_RE = re.compile(r"\[\s*(E|W)\s*(\d+)\s*\]")  # tolerates "[ E2 ]"
+_FOLLOWUP_SECTION_RE = re.compile(r"\n\s*(?:#+\s*|\*\*)?(?:suggested\s+)?follow[\s\-\u2011]?up questions?\b", re.IGNORECASE)
 
---- OUTPUT FORMAT ---
-- Provide a clear and comprehensive legal analysis of the query.
-- Use natural paragraphs and logical flow instead of rigid numbering.
-- Quote or closely paraphrase statutory text where relevant (government statutes are public domain).
-- Cite [act_id:Section N] inline for legal claims.
-- Conclude with a brief summary sentence and optionally suggest relevant follow-up questions if helpful.
-- DO NOT use boilerplate headers like "1. LEGAL ANALYSIS" or "2. CONCLUSION".
 
-Jurisdiction corpus: {jurisdiction}
+def _collect_evidence(tasks: list[dict]) -> list[dict]:
+    """Ordered, de-duplicated corpus chunks used for one generation call.
+    Index i in this list is citation tag E{i+1} — prompt and citation list share it."""
+    out, seen = [], set()
+    for t in tasks:
+        if not t.get("sufficient"):
+            continue
+        for c in (t.get("retrieved_chunks") or [])[:EVIDENCE_PER_TASK]:
+            if c["chunk_id"] not in seen and len(out) < MAX_EVIDENCE:
+                seen.add(c["chunk_id"])
+                out.append(c)
+    return out
 
-Evidence rules:
-- Use VERIFIED task blocks for corpus-supported claims; cite legal claims from those blocks.
-- For corpus gaps, use supplied live web evidence, name the source or URL when available, and mark those claims UNVERIFIED. Do not fabricate legal citations.
-- If there is no corpus or live evidence, give a cautious best-effort general answer and mark it UNVERIFIED, stating that it could not be verified.
-- If a legal answer requires case law and none was retrieved, state: "Relevant case law was not found in the corpus."
-{language_instruction}
 
-Return ONLY a JSON object with a single key. No markdown fences, no preamble:
-{{"answer": "Your structured response here."}}\
-"""
+def _evidence_status(tasks: list[dict]) -> str:
+    if tasks and all(t.get("sufficient") for t in tasks):
+        return "VERIFIED"
+    if any(t.get("sufficient") for t in tasks):
+        return "PARTIAL"
+    return "NONE"
 
 
 def _build_context(tasks: list[dict], live_evidence: list[dict] = None, unresolved_references: list[str] = None) -> str:
-    parts = []
-    global_index = 1
-    seen_chunk_ids = set()
-    
+    parts = [f"EVIDENCE STATUS: {_evidence_status(tasks)}", "", "RESEARCH TASKS:"]
     for t in tasks:
-        task_id = t["task_id"]
-        status = "VERIFIED" if t["sufficient"] else "INSUFFICIENT"
-        parts.append(f"TASK {task_id} — {status}\nQuestion: {t['question']}\nEvidence:")
-        
-        if not t["sufficient"]:
-            parts.append("  NONE\n")
-            continue
-            
-        for c in t["retrieved_chunks"][:5]:
-            chunk_id = c["chunk_id"]
-            if chunk_id not in seen_chunk_ids:
-                seen_chunk_ids.add(chunk_id)
-                m = c["metadata"]
-                header = (
-                    f"  E{global_index} → [{m.get('act_name', 'Unknown Act')} | "
-                    f"{m.get('section_or_article', 'Unknown Section')} | "
-                    f"Pages {m.get('page_start', '?')}–{m.get('page_end', '?')} | "
-                    f"Version: {m.get('version', 'unknown')}]"
-                )
-                content = "\n".join("    " + line for line in c['content'].split('\n'))
-                parts.append(f"{header}\n{content}\n")
-                global_index += 1
-            
-    # Add overall Evidence Status context
-    overall_status = "VERIFIED" if all(t["sufficient"] for t in tasks) else ("PARTIAL" if any(t["sufficient"] for t in tasks) else "INSUFFICIENT")
-    context = f"=== OVERALL EVIDENCE STATUS: {overall_status} ===\n\n" + "\n".join(parts)
-    
+        parts.append(f"- {t.get('task_id')} ({'covered by corpus' if t.get('sufficient') else 'NO corpus evidence'}): {t.get('question')}")
+
+    evidence = _collect_evidence(tasks)
+    parts.append("\nCORPUS EVIDENCE:" if evidence else "\nCORPUS EVIDENCE: none")
+    for i, c in enumerate(evidence, 1):
+        m = c.get("metadata", {})
+        pages = f"pp. {m.get('page_start', '?')}-{m.get('page_end', '?')}"
+        parts.append(f"[E{i}] {m.get('act_name', 'Unknown')} | {m.get('section_or_article', '')} | {pages}")
+        parts.append((c.get("content") or "")[:EVIDENCE_CHARS].strip() + "\n")
+
     if live_evidence:
-        context += "\n\n=== LIVE FACTUAL EVIDENCE ===\n"
-        for ev in live_evidence:
-            context += f"Source: {ev['source']} (Retrieved: {ev['retrieved_at']})\n"
-            context += f"URL: {ev['url']}\n"
-            context += f"Title: {ev['title']}\n"
-            context += f"Record Evidence:\n{ev['evidence']}\n\n"
-            
+        parts.append("WEB EVIDENCE (not verified by the corpus):")
+        for i, ev in enumerate(live_evidence, 1):
+            parts.append(f"[W{i}] {ev.get('title', '')} - {ev.get('url', '')}\n{(ev.get('evidence') or '')[:600]}\n")
+
     if unresolved_references:
-        context += "\n=== UNRESOLVED / CROSS-JURISDICTION REFERENCES ===\n"
-        context += "The following references were mentioned in the primary texts but could not be retrieved because they are either from a different jurisdiction or missing from the corpus. Acknowledge this limitation if they are required to answer the query.\n"
-        for ref in unresolved_references:
-            context += f"- {ref}\n"
-            
-    return context
+        parts.append("REFERENCES MENTIONED BUT NOT RETRIEVED (acknowledge if needed):")
+        parts.extend(f"- {r}" for r in unresolved_references)
+    return "\n".join(parts)
 
 
-def _extract_citations(chunks: list[dict], jurisdiction: str) -> list[dict]:
-    """Build Citation dicts from retrieved chunks. Uses document_id — never source_pdf_path."""
-    toc_map = {}
-    toc_path = os.path.join(os.path.dirname(__file__), "..", "toc_map.json")
-    if os.path.exists(toc_path):
-        try:
-            with open(toc_path, "r", encoding="utf-8") as f:
-                toc_map = json.load(f)
-        except Exception:
-            pass
-
+def _extract_citations(chunks: list[dict], jurisdiction: str, cited: Optional[set] = None) -> list[dict]:
+    """Build Citation dicts from the evidence list. Uses document_id — never source_pdf_path."""
+    toc_map = _load_toc_map()
     citations = []
     for idx, c in enumerate(chunks):
         doc_id = c["document_id"]
         sec = c["metadata"].get("section_or_article", "")
         page_start = c["metadata"].get("page_start", 1)
-        
         if doc_id in toc_map and sec in toc_map[doc_id]:
             page_start = toc_map[doc_id][sec]
-            
         citations.append({
             "index": idx + 1,
             "document_id": doc_id,
@@ -1288,9 +1341,101 @@ def _extract_citations(chunks: list[dict], jurisdiction: str) -> list[dict]:
             "chunk_id": c["chunk_id"],
             "version": c["metadata"].get("version", ""),
             "jurisdiction": jurisdiction,
-            "snippet": c.get("content", "")[:200].replace("\n", " "),
+            "snippet": _strip_header(c.get("content", ""))[:240].replace("\n", " "),
+            "cited": bool(cited and (idx + 1) in cited),
         })
     return citations
+
+
+_toc_cache: dict = {}
+
+
+def _load_toc_map() -> dict:
+    if "data" not in _toc_cache:
+        path = os.path.join(os.path.dirname(__file__), "..", "toc_map.json")
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                _toc_cache["data"] = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            _toc_cache["data"] = {}
+    return _toc_cache["data"]
+
+
+def _strip_header(content: str) -> str:
+    """Drop the 'Act | Section' line that ingest prepends to each chunk."""
+    first, _, rest = (content or "").partition("\n")
+    return rest if " | " in first and rest else content
+
+
+def _sanitize_citations(text: str, n_corpus: int, n_web: int) -> tuple[str, set]:
+    """Normalise [E1, E2] -> [E1][E2], drop tags that point at no evidence,
+    and return the set of corpus indices actually cited."""
+    def split_group(m):
+        tags, prefix = [], "E"
+        for tok in re.split(r"\s*[,;]\s*", m.group(1)):
+            tok = tok.replace(" ", "")
+            if tok[0] in "EW":
+                prefix, tok = tok[0], tok[1:]
+            tags.append(f"[{prefix}{tok}]")
+        return "".join(tags)
+
+    text = _CITE_GROUP_RE.sub(split_group, text)
+    cited = set()
+
+    def check(m):
+        kind, n = m.group(1), int(m.group(2))
+        limit = n_corpus if kind == "E" else n_web
+        if 1 <= n <= limit:
+            if kind == "E":
+                cited.add(n)
+            return f"[{kind}{n}]"
+        return ""
+
+    return _CITE_RE.sub(check, text), cited
+
+
+def _recover_answer(raw: str) -> Optional[str]:
+    """Best-effort answer text when the model's JSON is malformed."""
+    raw = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL).strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    if start != -1 and end > start:
+        try:
+            obj = json.loads(raw[start:end + 1])
+            if isinstance(obj, dict) and obj.get("answer"):
+                return str(obj["answer"])
+        except json.JSONDecodeError:
+            pass
+        m = re.search(r'"answer"\s*:\s*"((?:[^"\\]|\\.)*)', raw, re.DOTALL)
+        if m:
+            try:
+                return json.loads(f'"{m.group(1)}"')
+            except json.JSONDecodeError:
+                return m.group(1).replace("\\n", "\n")
+    if len(raw) > 40 and not raw.startswith("{"):
+        return raw
+    return None
+
+
+def _invoke_answer(llm, system: str, human_msg: str) -> dict:
+    """One generation call → fields dict with a non-empty string "answer"."""
+    response = llm.invoke([SystemMessage(content=system), HumanMessage(content=human_msg)])
+    raw = getattr(response, "content", "") or ""
+    parsed = _parse_json_robust(raw, None, "GENERATE")
+    fields = parsed if isinstance(parsed, dict) else {}
+    if not str(fields.get("answer", "")).strip():
+        recovered = _recover_answer(raw)
+        if recovered:
+            fields["answer"] = recovered
+    if not isinstance(fields.get("answer"), str):
+        fields["answer"] = json.dumps(fields["answer"], ensure_ascii=False) if fields.get("answer") else ""
+    if not fields["answer"].strip():
+        fields["answer"] = (
+            "UNVERIFIED: I could not generate a reliable answer from the available sources. "
+            "Please try rephrasing the question around a specific act, section or product."
+        )
+    # Models sometimes repeat the follow-ups inside the answer; they're shown separately.
+    fields["answer"] = _FOLLOWUP_SECTION_RE.split(fields["answer"])[0].rstrip()
+    return fields
 
 
 @retry_429
@@ -1304,84 +1449,67 @@ def _call_groq(
     language: str = "en",
     validation_feedback: str = None,
 ) -> tuple[dict, list[dict]]:
-    """Single Groq call for one jurisdiction. Returns (disclosure_fields, citations)."""
+    """Single LLM call for one jurisdiction. Returns (answer_fields, citations)."""
     llm = _get_llm(json_mode=True, task_type="heavy")
-    language_config = _output_language(language)
-    language_instruction = (
-        "\nMANDATORY OUTPUT LANGUAGE: Write every user-facing value in the JSON "
-        f"response in {language_config['name']} using the {language_config['script']} script. "
-        "This includes the answer, follow-up questions, headings, disclaimers, and any "
-        "uncertainty or evidence-gap notices. Keep JSON keys, citation identifiers, "
-        "statutory section numbers, official act/treaty names, and exact source quotations "
-        "unchanged where needed for legal accuracy. Do not answer in English unless English "
-        "is the selected output language."
+
+    # A question typed in an Indian script is answered in that language even when
+    # the UI language is still set to English.
+    language = i18n.effective_language(language, query)
+    language_instruction = ""
+    if language != "English":
+        language_instruction = (
+            f"MANDATORY OUTPUT LANGUAGE: Write every user-facing value (answer, follow-up questions, headings, "
+            f"evidence-gap notices) in {language}. Do not answer in English. Keep JSON keys in English, and keep "
+            "act names, section numbers, citation tags and quoted statutory text in their original form."
+        )
+    category_instruction = ""
+    if formulation_category in _CATEGORY_GUIDANCE:
+        category_instruction = (
+            f"The user's product has been classified as: {_CATEGORY_GUIDANCE[formulation_category]}. "
+            "Cover the regulatory pathway for that category and, where relevant, IP options and access/benefit-sharing obligations.\n"
+        )
+    system = _ANSWER_SYSTEM.format(
+        jurisdiction_label="national (India)" if jurisdiction == "national" else "international (treaties)",
+        category_instruction=category_instruction,
+        language_instruction=language_instruction,
     )
-        
-    if formulation_category == "informational":
-        system = _INFORMATIONAL_SYSTEM.format(jurisdiction=jurisdiction, language_instruction=language_instruction)
-    else:
-        system = _DISCLOSURE_SYSTEM.format(language_instruction=language_instruction)
-        
-    expected_keys = ["answer"]
-        
-    verified_count = sum(1 for t in tasks if t.get("sufficient"))
-    total = len(tasks)
-    if verified_count == 0 and live_evidence:
-        mode = "WEB_ONLY"
-    elif verified_count == 0:
-        mode = "UNVERIFIED"
-    elif verified_count >= max(5, total - 1):  # >=5/6 or all-but-one
-        mode = "VERIFIED"
-    else:
-        mode = "PARTIAL"
-        
+
+    evidence = _collect_evidence(tasks)
+    live_evidence = live_evidence or []
     context = _build_context(tasks, live_evidence, unresolved_references)
-    context = f"MODE: {mode}\n" + context
-
-    human_msg = f"User query: {query}\n\n[RESEARCH TASKS AND EVIDENCE]\n{context}"
+    human_msg = f"QUESTION: {query}\n\n{context}"
     if validation_feedback:
-        human_msg += f"\n\n[VALIDATION FEEDBACK FROM PREVIOUS ATTEMPT]\nYour previous attempt failed validation for the following reason:\n{validation_feedback}\n\nPlease correct this in your new response."
-        
-    messages = [
-        SystemMessage(content=system),
-        HumanMessage(content=human_msg),
-    ]
+        human_msg += f"\n\nVALIDATION FEEDBACK ON YOUR PREVIOUS ANSWER:\n{validation_feedback}"
+    # Instructions repeated at the end of the message are followed far more reliably
+    # than the same rules in the system prompt (measured: language drift and missing
+    # citations both dropped).
+    if evidence:
+        human_msg += "\n\nCite the corpus evidence inline as [E1], [E2] right after each legal statement it supports."
+    if language != "English":
+        human_msg += (
+            f'\n\nWrite the "answer" and "follow_up_questions" values in {language}, not English. '
+            "Keep the citation tags exactly as written in the evidence, in Latin letters: [E1], [E2]."
+        )
 
-    response = llm.invoke(messages)
-    parsed = _parse_json_robust(response.content, None, "GENERATE")
-    
-    if isinstance(parsed, dict):
-        if not any(k in parsed for k in expected_keys) and len(parsed) == 1:
-            parsed = list(parsed.values())[0]
+    fields = _invoke_answer(llm, system, human_msg)
+    answer, cited = _sanitize_citations(fields["answer"], len(evidence), len(live_evidence))
 
-    if isinstance(parsed, dict) and any(k in parsed for k in expected_keys):
-        fields = parsed
-    elif isinstance(parsed, dict):
-        fields = parsed
-    else:
-        fields = {}
-
-    if "answer" not in fields or not str(fields.get("answer", "")).strip():
-        if mode in ("WEB_ONLY", "UNVERIFIED"):
-            fields["answer"] = language_config["unverified_answer"]
-        elif mode == "PARTIAL":
-            fields["answer"] = language_config["partial_answer"]
-
-    fields["standing_disclaimer"] = language_config["disclaimer"]
-
-    chunks = []
-    seen = set()
-    for t in tasks:
-        if not t.get("sufficient"):
-            continue
-        for c in t["retrieved_chunks"][:5]:
-            if c["chunk_id"] not in seen:
-                seen.add(c["chunk_id"])
-                chunks.append(c)
-
-    citations = _extract_citations(chunks, jurisdiction)
-    
-    return fields, citations
+    if evidence and not cited:
+        # The corpus had evidence but the answer cites none of it: retry once.
+        retry = _invoke_answer(llm, system, human_msg + (
+            "\n\nYOUR PREVIOUS ANSWER CITED NONE OF THE CORPUS EVIDENCE. Rewrite it: base the legal "
+            "statements on the evidence above and cite each one inline with its [E#] tag."
+        ))
+        retry_answer, retry_cited = _sanitize_citations(retry["answer"], len(evidence), len(live_evidence))
+        if retry_cited:
+            fields, answer, cited = retry, retry_answer, retry_cited
+    if not evidence and not answer.lstrip().lower().startswith("unverified"):
+        answer = f"UNVERIFIED (not confirmed by the local corpus): {answer}"
+    fields["answer"] = answer
+    fields["follow_up_questions"] = [str(q) for q in (fields.get("follow_up_questions") or []) if str(q).strip()][:3]
+    fields["evidence_status"] = _evidence_status(tasks)
+    fields["standing_disclaimer"] = i18n.disclaimer(language)
+    return fields, _extract_citations(evidence, jurisdiction, cited)
 
 
 def live_registry_search(state: AgentState) -> dict[str, Any]:
@@ -1529,13 +1657,6 @@ def generate(state: AgentState) -> dict[str, Any]:
             int_citations = []
         calls += 1
         
-    if state.get("connector_used"):
-        for answer in (nat_answer, int_answer):
-            if answer and answer.get("answer"):
-                text = str(answer["answer"]).strip()
-                if not text.lower().startswith(("unverified", "असत्यापित", "अप्रमाणित", "যাচাই", "சரிபார்க்கப்படவில்லை", "ధృవీకరించబడలేదు")):
-                    answer["answer"] = f"{language_config['unverified_prefix']}{text}"
-
     trace.append("[GENERATOR] Response synthesized")
 
     return {
@@ -1572,37 +1693,19 @@ def _fill_rate(answer: Optional[dict]) -> float:
 
 def _deterministic_template_answer(tasks: list[dict], jurisdiction: str = "national") -> tuple[str, list[dict]]:
     """Chunk-grounded template answer used when LLM generation cannot pass validation.
-    Produces no free-form claims — only quotes retrieved evidence with citations."""
-    sections = []
-    citations = []
-    for t in tasks:
-        if not t.get("sufficient"):
-            continue
-        heading = t.get("question", f"Task {t.get('task_id')}").strip()
-        sections.append(f"### {heading}")
-        chunks_list = t.get("retrieved_chunks") or t.get("chunks", [])
-        for ch in chunks_list[:3]:
-            m = ch.get("metadata", {}) if isinstance(ch.get("metadata"), dict) else {}
-            act = ch.get("act_name") or m.get("act_name", "Unknown Act")
-            sec = ch.get("section_or_article") or m.get("section_or_article", "")
-            act_id = ch.get("act_id") or m.get("act_id", "?")
-            text = (ch.get("content") or ch.get("text") or "").strip()
-            # first 2 sentences, no rewriting
-            snippet = ". ".join(text.split(". ")[:2]).strip()
-            if snippet and not snippet.endswith("."):
-                snippet += "."
-            cite = f"[{act_id}:{sec}]" if sec else f"[{act_id}]"
-            sections.append(f"- **{act}** {('§' + sec) if sec else ''}: {snippet} {cite}")
-            citations.append({
-                "act_id": act_id,
-                "act_name": act,
-                "section": sec,
-                "chunk_id": ch.get("chunk_id"),
-            })
-    if not sections:
+    Produces no free-form claims — only quotes retrieved evidence, cited with the
+    same [E#] tags as the citation list."""
+    evidence = _collect_evidence(tasks)
+    if not evidence:
         return ("The verified corpus does not contain sufficient evidence to answer this query.", [])
-    sections.append("\n_This is a template answer generated because LLM synthesis failed validation. Verify against the cited primary sources._")
-    return ("\n".join(sections), citations)
+    lines = ["The relevant provisions retrieved from the corpus are:"]
+    for i, ch in enumerate(evidence, 1):
+        m = ch.get("metadata", {})
+        text = re.sub(r"\s+", " ", _strip_header(ch.get("content", ""))).strip()
+        snippet = ". ".join(text.split(". ")[:2]).strip()[:400]
+        lines.append(f"- **{m.get('act_name', 'Unknown Act')}**, {m.get('section_or_article', '')}: “{snippet}” [E{i}]")
+    lines.append("\n_This answer quotes the sources directly because automated synthesis failed validation. Verify against the cited primary sources._")
+    return ("\n".join(lines), _extract_citations(evidence, jurisdiction, set(range(1, len(evidence) + 1))))
 
 
 def validate_response(state: AgentState) -> dict[str, Any]:
@@ -1618,17 +1721,20 @@ def validate_response(state: AgentState) -> dict[str, Any]:
 
     if failures >= 2:
         trace.append("[VALIDATOR] Max validation failures — switching to deterministic template answer.")
-        tasks = state.get("task_results") or state.get("tasks", [])
-        template_ans, template_cites = _deterministic_template_answer(tasks, "national")
-        # Fix 4: always return execution_trace so accumulated trace mutations are not lost.
-        formatted_ans = {"answer": template_ans}
+        tasks = state.get("task_results") or []
+        update = {}
+        for j in ("national", "international"):
+            if state.get(f"{j}_answer"):
+                j_tasks = [t for t in tasks if (t.get("jurisdiction") or "").lower() == j]
+                ans, cites = _deterministic_template_answer(j_tasks, j)
+                update[f"{j}_answer"] = {"answer": ans, "follow_up_questions": [], "evidence_status": _evidence_status(j_tasks)}
+                update[f"{j}_citations"] = cites
         return {
+            **update,
             "validation_failures": failures,
             "validation_feedback": None,
             "overall_status": "PARTIAL",
             "confidence_band": "LOW",
-            "national_answer": formatted_ans,
-            "national_citations": template_cites,
             "abstain": False,
             "abstain_reason": None,
             "used_deterministic_fallback": True,
@@ -1646,6 +1752,8 @@ def validate_response(state: AgentState) -> dict[str, Any]:
     illegal_citations = []
     citations = state.get("national_citations", []) + state.get("international_citations", [])
     for citation in citations:
+        if not citation.get("cited", True):
+            continue  # retrieved but not used in the answer
         act_id = citation.get("act_id")
         # Treat missing act_id as allowed to prevent false positives on badly metadata'd chunks, 
         # or we strictly reject. Let's be strict if act_id exists and is not allowed.

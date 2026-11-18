@@ -94,6 +94,7 @@ class AgentState(TypedDict):
 
     # ── Entry (set from the incoming request, never mutated mid-graph) ─────────
     session_id: str
+    user_id: Optional[str]
     raw_query: str
     search_query: Optional[str]      # current query used for retrieval (might be rewritten)
     query_rewritten: bool            # tracks whether the query has been rewritten
@@ -149,6 +150,7 @@ class AgentState(TypedDict):
     abstain_reason: Optional[str]
     validation_failures: int
     validation_feedback: Optional[str]
+    used_deterministic_fallback: bool
 
     # ── Live Connector Agentic Pipeline ────────────────────────────────────────
     live_evidence: list                   # list[dict] with source, url, evidence, etc.

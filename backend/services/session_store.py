@@ -166,5 +166,20 @@ def reset_for_new_query(session_id: str, raw_query: str, jurisdiction_mode: str,
     state["execution_trace"] = []
     state["connector_used"] = False
     state["connector_status"] = "skipped"
+    # Previously these leaked between questions: a stale validation_failures count
+    # forced every later formulation answer onto the template fallback, and a stale
+    # classification_confirmed skipped the confirmation step for the next product.
+    state["classification_confirmed"] = None
+    state["research_tasks"] = []
+    state["worker_index"] = 0
+    state["task_results"] = []
+    state["overall_status"] = None
+    state["verified_tasks"] = []
+    state["insufficient_tasks"] = []
+    state["unresolved_references"] = []
+    state["confidence_band"] = None
+    state["validation_failures"] = 0
+    state["validation_feedback"] = None
+    state["used_deterministic_fallback"] = False
     update_session(session_id, state)
     return state

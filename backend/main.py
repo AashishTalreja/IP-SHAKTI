@@ -22,6 +22,8 @@ Design decisions
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 import re
 import time
@@ -29,7 +31,7 @@ from typing import Optional, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Header
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.requests import Request
 from pydantic import BaseModel
@@ -49,6 +51,29 @@ from services import auth
 # ── Startup ────────────────────────────────────────────────────────────────────
 
 query_log.init_db()
+auth.ensure_demo_user()
+
+
+def _warm_up() -> None:
+    """Build the expensive one-time objects (BM25 keyword indexes, LLM HTTP clients)
+    before the first user question instead of during it (~15-20 s cold)."""
+    import threading
+
+    def run():
+        try:
+            from services import retriever, llm_pool
+            retriever._get_bm25("national", retriever._get_national())
+            retriever._get_bm25("international", retriever._get_international())
+            llm_pool.get_groq_llm(json_mode=True)
+            llm_pool.get_groq_llm(json_mode=False)
+            logging.info("Warm-up complete")
+        except Exception as e:  # warm-up is best-effort; requests still work cold
+            logging.warning("Warm-up failed: %s", e)
+
+    threading.Thread(target=run, daemon=True, name="warm-up").start()
+
+
+_warm_up()
 
 CORPUS_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Corpus"))
 
@@ -121,6 +146,8 @@ class CitationModel(BaseModel):
     version: str
     jurisdiction: str
     snippet: Optional[str] = ""
+    act_id: Optional[str] = ""
+    cited: bool = False
 
 
 class AnswerResponse(BaseModel):
@@ -164,25 +191,6 @@ def _public_session(state: dict) -> dict:
     }
 
 
-def _small_talk_reply(message: str) -> Optional[str]:
-    normalized = re.sub(r"[^\w\s']", "", message.lower()).strip()
-    replies = {
-        "hi": "Hi! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "hi ai": "Hi! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "hello": "Hello! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "hello ai": "Hello! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "hey": "Hey! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "hey ai": "Hey! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "good morning": "Good morning! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "good afternoon": "Good afternoon! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "good evening": "Good evening! I'm IP-SHAKTI Sahayak. What IP or regulatory topic can I help you research?",
-        "how are you": "I'm doing well, thanks! I can help research intellectual property and regulatory topics. What would you like to know?",
-        "thanks": "You're welcome! Let me know if you have an IP or regulatory question.",
-        "thank you": "You're welcome! Let me know if you have an IP or regulatory question.",
-        "bye": "Goodbye! Come back whenever you have an IP or regulatory question.",
-        "goodbye": "Goodbye! Come back whenever you have an IP or regulatory question.",
-    }
-    return replies.get(normalized)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -299,7 +307,7 @@ def get_session(session_id: str) -> dict:
 
 
 @app.post("/chat", response_model=Any)
-@limiter.limit("12/minute")
+@limiter.limit(os.getenv("CHAT_RATE_LIMIT", "12/minute"))
 def chat(request: Request, req: ChatRequest):
     """
     Main entry point for the LangGraph RAG pipeline.s:
@@ -311,10 +319,6 @@ def chat(request: Request, req: ChatRequest):
     state = session_store.get_session(req.session_id)
     if state is None:
         raise HTTPException(status_code=404, detail="Session not found. Call POST /session first.")
-
-    small_talk_reply = _small_talk_reply(req.message)
-    if small_talk_reply:
-        return {"type": "greeting", "message": small_talk_reply}
 
     if req.starter_id:
         import json
@@ -530,7 +534,7 @@ def serve_pdf(document_id: str) -> Response:
     if not abs_path.startswith(CORPUS_ROOT):
         raise HTTPException(status_code=403, detail="Access denied.")
 
-    from fastapi.responses import FileResponse
+    from fastapi.responses import FileResponse, Response
     return FileResponse(
         path=abs_path,
         media_type="application/pdf",
@@ -562,7 +566,7 @@ def get_eval_summary():
 @app.get("/api/eval/metrics/{session_id}")
 def get_session_eval_metrics(session_id: str):
     import sqlite3
-    db_path = "query_log.db"
+    db_path = query_log.DB_PATH
     
     if not os.path.exists(db_path) and not session_store.get_session(session_id):
         return {"queries": []}

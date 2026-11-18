@@ -23,6 +23,10 @@ def after_intent(state: AgentState) -> str:
     """
     intent = state.get("query_intent", "unknown")
 
+    # Greeting already answered by detect_intent — nothing to research.
+    if intent == "greeting":
+        return "log_and_serve"
+
     # If detect_intent already resolved to informational, skip classification
     if intent == "informational":
         return "supervisor"

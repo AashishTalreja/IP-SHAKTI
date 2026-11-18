@@ -79,7 +79,8 @@ builder.add_conditional_edges(
     after_intent,
     {
         "supervisor": "supervisor",        # informational → skip Q&A, go straight to supervisor
-        "auto_classify": "auto_classify",  # classification/unknown → normal path
+        "auto_classify": "auto_classify",  # product described → classification path
+        "log_and_serve": "log_and_serve",  # greeting → answered directly
     },
 )
 builder.add_edge("auto_classify", "classify_formulation")
