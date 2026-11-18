@@ -1,0 +1,1275 @@
+{
+ "system": "baseline",
+ "summary": {
+  "n_scored": 65,
+  "hit@1": 0.2462,
+  "hit@3": 0.3231,
+  "hit@5": 0.6923,
+  "hit@8": 0.7846,
+  "mrr@8": 0.3835,
+  "act_precision@5": 0.6308,
+  "gate_pass_rate_in_scope": 0.7538,
+  "gate_reject_rate_out_of_scope": 1.0,
+  "latency_p50_s": 1.243,
+  "by_category": {
+   "hindi": {
+    "n": 5,
+    "hit@5": 0.8,
+    "mrr": 0.7
+   },
+   "international_statute": {
+    "n": 15,
+    "hit@5": 0.4667,
+    "mrr": 0.2345
+   },
+   "national_statute": {
+    "n": 41,
+    "hit@5": 0.7317,
+    "mrr": 0.3587
+   },
+   "scenario": {
+    "n": 4,
+    "hit@5": 1.0,
+    "mrr": 0.8
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "PAT-01",
+   "category": "national_statute",
+   "query": "What does Section 3(d) of the Patents Act say about new forms of known substances?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8756,
+   "gate_sufficient": true,
+   "latency_s": 6.906,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority"
+   ]
+  },
+  {
+   "id": "PAT-02",
+   "category": "national_statute",
+   "query": "Is traditional knowledge patentable in India? What does Section 3(p) provide?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8564,
+   "gate_sufficient": true,
+   "latency_s": 1.779,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 3: Establishment of Authority"
+   ]
+  },
+  {
+   "id": "PAT-03",
+   "category": "national_statute",
+   "query": "Can a mere admixture of known herbal ingredients be patented under the Patents Act?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 2,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8453,
+   "gate_sufficient": true,
+   "latency_s": 2.25,
+   "top3": [
+    "Patents Act 1970 | Section 3: What are not inventions",
+    "Patents Act 1970 | Section 3: What are not inventions",
+    "Patents Act 1970 | Section 3: What are not inventions"
+   ]
+  },
+  {
+   "id": "PAT-04",
+   "category": "national_statute",
+   "query": "Are plants and animals patentable under Indian patent law?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8347,
+   "gate_sufficient": false,
+   "latency_s": 1.083,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 90: Members and staff of Authority, etc., ",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 29: Exclusion of certain varieties",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 8: General functions of Authority"
+   ]
+  },
+  {
+   "id": "PAT-05",
+   "category": "national_statute",
+   "query": "How does the Patents Act define 'inventive step'?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8643,
+   "gate_sufficient": true,
+   "latency_s": 2.025,
+   "top3": [
+    "Patents Act 1970 | Section 15: Power of Controller to refuse or requi",
+    "Patents Act 1970 | Section 134: Notification as to countries not prov",
+    "Patents Act 1970 | Section 20: Powers of Controller to make orders re"
+   ]
+  },
+  {
+   "id": "PAT-06",
+   "category": "national_statute",
+   "query": "What is the term of a patent granted in India?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 3,
+   "top1_similarity": 0.8376,
+   "gate_sufficient": false,
+   "latency_s": 1.553,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 48: When requirement of public deemed to h",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 48: When requirement of public deemed to h",
+    "Patents Act 1970 | Section 41: Finality of orders of Controller and C"
+   ]
+  },
+  {
+   "id": "PAT-07",
+   "category": "national_statute",
+   "query": "When can someone file a pre-grant opposition to a patent application in India?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8773,
+   "gate_sufficient": true,
+   "latency_s": 1.174,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 24: Issue of certificate of registration",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 41: Rights of communities",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 39: Farmers’ rights"
+   ]
+  },
+  {
+   "id": "PAT-08",
+   "category": "national_statute",
+   "query": "On what grounds can a compulsory licence be granted for a patent in India?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8862,
+   "gate_sufficient": true,
+   "latency_s": 1.387,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 48: When requirement of public deemed to h",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 52: Revocation of compulsory licence",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 48: When requirement of public deemed to h"
+   ]
+  },
+  {
+   "id": "PAT-09",
+   "category": "national_statute",
+   "query": "Does a patent specification have to disclose the source of biological material used in the invention?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 3,
+   "top1_similarity": 0.8737,
+   "gate_sufficient": true,
+   "latency_s": 1.753,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 20: Acceptance of application or amendment",
+    "Patents Act 1970 | Section 62: Rights of patentees of lapsed patents "
+   ]
+  },
+  {
+   "id": "PAT-10",
+   "category": "national_statute",
+   "query": "Do I need permission before filing a patent application outside India as an Indian resident?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 4,
+   "top1_similarity": 0.8761,
+   "gate_sufficient": true,
+   "latency_s": 1.942,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 15: Registrable varieties",
+    "Patents Act 1970 | Section 127: Rights of patent agents",
+    "Patents Act 1970 | Section 115: Scientific advisers"
+   ]
+  },
+  {
+   "id": "PAT-11",
+   "category": "national_statute",
+   "query": "Who is entitled to apply for a patent in India?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 3,
+   "top1_similarity": 0.8525,
+   "gate_sufficient": true,
+   "latency_s": 1.643,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 31: Special provisions relating to applica",
+    "Patents Act 1970 | Section 131: Power of Controller to refuse to deal"
+   ]
+  },
+  {
+   "id": "TM-01",
+   "category": "national_statute",
+   "query": "What are the absolute grounds for refusal of trade mark registration?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8985,
+   "gate_sufficient": true,
+   "latency_s": 2.005,
+   "top3": [
+    "Patents Act 1970 | Section 84: Compulsory licences",
+    "Geographical Indications Of Goods Act 1999 | Section 22: Infringement or registered geographica",
+    "Geographical Indications Of Goods Act 1999 | Section 11: Application for registration"
+   ]
+  },
+  {
+   "id": "TM-02",
+   "category": "national_statute",
+   "query": "How long is a registered trade mark valid in India and can it be renewed?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8858,
+   "gate_sufficient": true,
+   "latency_s": 1.168,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 48: When requirement of public deemed to h",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 12: Registry and offices thereof"
+   ]
+  },
+  {
+   "id": "TM-03",
+   "category": "national_statute",
+   "query": "How is a 'trade mark' defined under the Trade Marks Act 1999?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 6,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8635,
+   "gate_sufficient": true,
+   "latency_s": 1.432,
+   "top3": [
+    "Trade Marks Act 1999 | Section 111: Forfeiture of goods",
+    "Trade Marks Act 1999 | Section 124: Stay of proceedings where the validit",
+    "Trade Marks Act 1999 | Section 49: Registration as registered user"
+   ]
+  },
+  {
+   "id": "GI-01",
+   "category": "national_statute",
+   "query": "What is a geographical indication under Indian law?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 8,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8502,
+   "gate_sufficient": true,
+   "latency_s": 1.128,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 90: Members and staff of Authority, etc., ",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 15: Registrable varieties",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination"
+   ]
+  },
+  {
+   "id": "GI-02",
+   "category": "national_statute",
+   "query": "Who can apply for registration of a geographical indication?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8798,
+   "gate_sufficient": true,
+   "latency_s": 1.295,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination"
+   ]
+  },
+  {
+   "id": "GI-03",
+   "category": "national_statute",
+   "query": "For how long is a GI registration valid?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8565,
+   "gate_sufficient": true,
+   "latency_s": 1.004,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination"
+   ]
+  },
+  {
+   "id": "CR-01",
+   "category": "national_statute",
+   "query": "In which works does copyright subsist under the Copyright Act 1957?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8691,
+   "gate_sufficient": true,
+   "latency_s": 1.139,
+   "top3": [
+    "Copyright Act 1957 | Chapter VIII",
+    "Copyright Act 1957 | Section 32: Licence to produce and publish transla",
+    "Copyright Act 1957 | Section 52: Certain acts not to be infringement of"
+   ]
+  },
+  {
+   "id": "CR-02",
+   "category": "national_statute",
+   "query": "What is the term of copyright for a literary work published during the author's lifetime?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8477,
+   "gate_sufficient": true,
+   "latency_s": 1.581,
+   "top3": [
+    "Patents Act 1970 | Section 141: Determination of certain contracts",
+    "Patents Act 1970 | Section 90: Terms and conditions of compulsory lic",
+    "Patents Act 1970 | Section 84: Compulsory licences"
+   ]
+  },
+  {
+   "id": "DES-01",
+   "category": "national_statute",
+   "query": "What is a 'design' under the Designs Act?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 6,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8383,
+   "gate_sufficient": false,
+   "latency_s": 1.686,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Chapter X",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 15: Registrable varieties",
+    "Patents Act 1970 | Section 41: Finality of orders of Controller and C"
+   ]
+  },
+  {
+   "id": "DES-02",
+   "category": "national_statute",
+   "query": "How long does design registration last in India?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8535,
+   "gate_sufficient": true,
+   "latency_s": 1.045,
+   "top3": [
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 28: Registration to confer right",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 17: Compulsory variety denomination"
+   ]
+  },
+  {
+   "id": "BD-01",
+   "category": "national_statute",
+   "query": "Which persons need approval of the National Biodiversity Authority to obtain biological resources occurring in India?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8881,
+   "gate_sufficient": true,
+   "latency_s": 1.273,
+   "top3": [
+    "Biological Diversity Act | Section 19: Approval by National Biodiversity Auth",
+    "Biological Diversity Act | Preamble/Intro",
+    "Biological Diversity Act | Amendment Target: Section 7"
+   ]
+  },
+  {
+   "id": "BD-02",
+   "category": "national_statute",
+   "query": "Do I need NBA approval before applying for a patent based on Indian biological resources?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 2,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.899,
+   "gate_sufficient": true,
+   "latency_s": 1.182,
+   "top3": [
+    "Biological Diversity Act | Section 19: Approval by National Biodiversity Auth",
+    "Biological Diversity Act | Amendment Target: Section 4",
+    "Biological Diversity Act | Section 3: Certain persons not to undertake Biodiv"
+   ]
+  },
+  {
+   "id": "BD-03",
+   "category": "national_statute",
+   "query": "What must an Indian company do before obtaining a biological resource for commercial utilisation?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8537,
+   "gate_sufficient": true,
+   "latency_s": 1.141,
+   "top3": [
+    "Biological Diversity Act | Amendment Target: Section 4",
+    "Biological Diversity Act | Section 49: Power of State Government to give dire",
+    "Biological Diversity Act | Section 6: Application for intellectual property r"
+   ]
+  },
+  {
+   "id": "BD-04",
+   "category": "national_statute",
+   "query": "What does the Biological Diversity Act say about equitable sharing of benefits?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8835,
+   "gate_sufficient": true,
+   "latency_s": 1.17,
+   "top3": [
+    "Biological Diversity Act | Section 2: Definitions",
+    "Biological Diversity Act | Amendment Target: Section 55",
+    "Biological Diversity Act | Section 19: Approval by National Biodiversity Auth"
+   ]
+  },
+  {
+   "id": "BD-05",
+   "category": "national_statute",
+   "query": "Are codified traditional knowledge and AYUSH practitioners exempt under the Biological Diversity (Amendment) Act 2023?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8656,
+   "gate_sufficient": true,
+   "latency_s": 1.297,
+   "top3": [
+    "Biological Diversity Act | Section 2: Definitions",
+    "Biological Diversity Act | Amendment Target: Section 7",
+    "Biological Diversity Act | Section 2: Definitions"
+   ]
+  },
+  {
+   "id": "PPV-01",
+   "category": "national_statute",
+   "query": "What rights do farmers have under the Protection of Plant Varieties and Farmers' Rights Act?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.8297,
+   "gate_sufficient": false,
+   "latency_s": 1.347,
+   "top3": [
+    "Biological Diversity Act | Section 2: Definitions",
+    "Biological Diversity Act | Section 62: Power of Central Government to make ru",
+    "Biological Diversity Act | Amendment Target: Section 55"
+   ]
+  },
+  {
+   "id": "DC-01",
+   "category": "national_statute",
+   "query": "How does the Drugs and Cosmetics Act define an Ayurvedic, Siddha or Unani drug?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.9028,
+   "gate_sufficient": true,
+   "latency_s": 1.039,
+   "top3": [
+    "Drugs And Cosmetics Act 1940 | Section 3: Definitions",
+    "Drugs and Cosmetics Rules, 1945 | Section 1: I/W e .................................",
+    "Drugs and Cosmetics Rules, 1945 | Section 1: Name of Drugs for registration."
+   ]
+  },
+  {
+   "id": "DC-02",
+   "category": "national_statute",
+   "query": "What is a patent or proprietary medicine in relation to Ayurveda under the Drugs and Cosmetics Act?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.872,
+   "gate_sufficient": true,
+   "latency_s": 1.077,
+   "top3": [
+    "Drugs And Cosmetics Act 1940 | Section 3: Definitions",
+    "Ministry of AYUSH - Patent & Proprietary Ayurvedic Medicine guidelines | Preamble/Intro",
+    "Ministry of AYUSH - Patent & Proprietary Ayurvedic Medicine guidelines | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "DC-03",
+   "category": "national_statute",
+   "query": "When is an Ayurvedic drug considered misbranded?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8655,
+   "gate_sufficient": true,
+   "latency_s": 0.771,
+   "top3": [
+    "Drugs And Cosmetics Act 1940 | Section 32: Cognizance of offences",
+    "Drugs And Cosmetics Act 1940 | Section 32: Cognizance of offences",
+    "Drugs And Cosmetics Act 1940 | Section 32: Cognizance of offences"
+   ]
+  },
+  {
+   "id": "DC-04",
+   "category": "national_statute",
+   "query": "Is a licence required to manufacture Ayurvedic drugs for sale?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.8785,
+   "gate_sufficient": true,
+   "latency_s": 0.988,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Section 5: The licence is issued only after fulfil",
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p",
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p"
+   ]
+  },
+  {
+   "id": "DR-01",
+   "category": "national_statute",
+   "query": "What are Good Manufacturing Practices requirements for Ayurvedic medicines under Schedule T?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8884,
+   "gate_sufficient": true,
+   "latency_s": 1.002,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Rule S",
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p",
+    "Drugs and Cosmetics Rules, 1945 | Section 2: Names of technical staff..............."
+   ]
+  },
+  {
+   "id": "DR-02",
+   "category": "national_statute",
+   "query": "What does Rule 158-B of the Drugs Rules say about licensing of Ayurvedic proprietary medicines?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8706,
+   "gate_sufficient": true,
+   "latency_s": 1.165,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p",
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p",
+    "Drugs and Cosmetics Rules, 1945 | Section 151: Manufacture on more than one set of p"
+   ]
+  },
+  {
+   "id": "DR-03",
+   "category": "national_statute",
+   "query": "What caution must appear on the label of an Ayurvedic medicine containing a Schedule E(1) poisonous substance?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 4,
+   "top1_similarity": 0.8478,
+   "gate_sufficient": true,
+   "latency_s": 1.187,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Section 6: Autoclave/Sterilizer.",
+    "Drugs And Cosmetics Act 1940 | Section 32: Cognizance of offences",
+    "Drugs and Cosmetics Rules, 1945 | Section 10: Summary of pre-clinical and clinical d"
+   ]
+  },
+  {
+   "id": "DMR-01",
+   "category": "national_statute",
+   "query": "Can I advertise my herbal product as a cure for diabetes?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 3,
+   "top1_similarity": 0.858,
+   "gate_sufficient": true,
+   "latency_s": 0.861,
+   "top3": [
+    "Drugs And Magic Remedies Act 1954 | Section 5: Prohibition of advertisement of magic r",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 7: Nutraceuticals",
+    "Ministry of AYUSH - Patent & Proprietary Ayurvedic Medicine guidelines | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "DMR-02",
+   "category": "national_statute",
+   "query": "What does the Drugs and Magic Remedies Act say about misleading advertisements?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.9087,
+   "gate_sufficient": true,
+   "latency_s": 1.156,
+   "top3": [
+    "Drugs And Magic Remedies Act 1954 | Section 4: Prohibition of misleading advertisement",
+    "Drugs And Magic Remedies Act 1954 | Section 13: Other laws not affected",
+    "Drugs And Magic Remedies Act 1954 | Section 5: Prohibition of advertisement of magic r"
+   ]
+  },
+  {
+   "id": "FSS-01",
+   "category": "national_statute",
+   "query": "Which section of the Food Safety and Standards Act governs nutraceuticals and health supplements?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 1,
+   "top1_similarity": 0.8768,
+   "gate_sufficient": true,
+   "latency_s": 1.126,
+   "top3": [
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Preamble/Intro",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 6: Health supplements.- (1) (i) Health sup",
+    "Food Safety And Standards Act | Section 19: Use of food additive or processing aid"
+   ]
+  },
+  {
+   "id": "FSS-02",
+   "category": "national_statute",
+   "query": "Is a licence required to start a food business in India?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 2,
+   "gold_act_in_top5": 1,
+   "top1_similarity": 0.8589,
+   "gate_sufficient": true,
+   "latency_s": 0.98,
+   "top3": [
+    "FSSAI Licensing and Registration Procedure, 2011 | Section 2: 1 Registration and Licensing of Food Bu",
+    "Food Safety And Standards Act | Section 29: Authorities responsible for enforcemen",
+    "FSSAI Licensing and Registration Procedure, 2011 | Section 2: 1 Registration and Licensing of Food Bu"
+   ]
+  },
+  {
+   "id": "FSS-03",
+   "category": "national_statute",
+   "query": "What is 'Ayurveda Aahara' under the FSSAI Ayurveda Aahara Regulations 2022?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8899,
+   "gate_sufficient": true,
+   "latency_s": 1.128,
+   "top3": [
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro",
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro",
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "FSS-04",
+   "category": "national_statute",
+   "query": "What label declaration is required on a health supplement under the FSSAI Nutraceutical Regulations 2021?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 3,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8939,
+   "gate_sufficient": true,
+   "latency_s": 1.108,
+   "top3": [
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 7: Nutraceuticals",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Preamble/Intro",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 6: Health supplements.- (1) (i) Health sup"
+   ]
+  },
+  {
+   "id": "FSS-05",
+   "category": "national_statute",
+   "query": "What kinds of health claims are allowed on food under the FSSAI Advertising and Claims Regulations 2018?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 6,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.9011,
+   "gate_sufficient": true,
+   "latency_s": 0.973,
+   "top3": [
+    "FSSAI Claims and Advertising Regulations, 2018 | Section 10: Prohibited claims.- (1) no claims shal",
+    "FSSAI Claims and Advertising Regulations, 2018 | Section 10: Prohibited claims.- (1) no claims shal",
+    "FSSAI Claims and Advertising Regulations, 2018 | Section 8: Claims related to dietary guidelines or"
+   ]
+  },
+  {
+   "id": "TRIPS-01",
+   "category": "international_statute",
+   "query": "What subject matter is patentable under Article 27 of the TRIPS Agreement?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.801,
+   "gate_sufficient": false,
+   "latency_s": 3.37,
+   "top3": [
+    "Madrid Agreement Protocol | Article 4",
+    "Madrid Agreement Protocol | Article 5",
+    "Madrid Agreement Protocol | Article 5"
+   ]
+  },
+  {
+   "id": "TRIPS-02",
+   "category": "international_statute",
+   "query": "Can WTO members exclude plants and animals from patentability under TRIPS?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.8299,
+   "gate_sufficient": false,
+   "latency_s": 1.72,
+   "top3": [
+    "Madrid Agreement Protocol | Preamble/Intro",
+    "Madrid Agreement Protocol | Article 10",
+    "Madrid Agreement Protocol | Article 10"
+   ]
+  },
+  {
+   "id": "TRIPS-03",
+   "category": "international_statute",
+   "query": "What is the minimum term of patent protection under TRIPS?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.8116,
+   "gate_sufficient": false,
+   "latency_s": 1.815,
+   "top3": [
+    "Madrid Agreement Protocol | Article 4",
+    "Madrid Agreement Protocol | Article 7",
+    "Madrid Agreement Protocol | Article 8"
+   ]
+  },
+  {
+   "id": "TRIPS-04",
+   "category": "international_statute",
+   "query": "How does TRIPS define geographical indications?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.7804,
+   "gate_sufficient": false,
+   "latency_s": 1.926,
+   "top3": [
+    "Patent Cooperation Treaty 1970 | Article 64(1).",
+    "Patent Cooperation Treaty 1970 | Article 11",
+    "Patent Cooperation Treaty 1970 | Article 14"
+   ]
+  },
+  {
+   "id": "PCT-01",
+   "category": "international_statute",
+   "query": "When is an international patent application published under the PCT?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8446,
+   "gate_sufficient": true,
+   "latency_s": 1.454,
+   "top3": [
+    "Madrid Agreement Protocol | Preamble/Intro",
+    "Madrid Agreement Protocol | Preamble/Intro",
+    "Madrid Agreement Protocol | Article 2"
+   ]
+  },
+  {
+   "id": "PCT-02",
+   "category": "international_statute",
+   "query": "What does an international application under the PCT have to contain?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": 8,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8396,
+   "gate_sufficient": false,
+   "latency_s": 1.082,
+   "top3": [
+    "Madrid Agreement Protocol | Preamble/Intro",
+    "Madrid Agreement Protocol | Preamble/Intro",
+    "Madrid Agreement Protocol | Article 2"
+   ]
+  },
+  {
+   "id": "BUD-01",
+   "category": "international_statute",
+   "query": "What does the Budapest Treaty require for deposit of microorganisms for patent purposes?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8849,
+   "gate_sufficient": true,
+   "latency_s": 1.124,
+   "top3": [
+    "Budapest Treaty | Article 2",
+    "Budapest Treaty | Article 2",
+    "Budapest Treaty | Article 4"
+   ]
+  },
+  {
+   "id": "CBD-01",
+   "category": "international_statute",
+   "query": "Who has the authority to determine access to genetic resources under the Convention on Biological Diversity?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8852,
+   "gate_sufficient": true,
+   "latency_s": 1.109,
+   "top3": [
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection"
+   ]
+  },
+  {
+   "id": "CBD-02",
+   "category": "international_statute",
+   "query": "What does Article 8(j) of the CBD say about traditional knowledge of indigenous communities?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 4,
+   "top1_similarity": 0.8341,
+   "gate_sufficient": false,
+   "latency_s": 1.326,
+   "top3": [
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 4: Each Contracting Party shall, directly ",
+    "Convention Of Biological Diversity 1992 | Article 13"
+   ]
+  },
+  {
+   "id": "NAG-01",
+   "category": "international_statute",
+   "query": "How must benefits from utilization of genetic resources be shared under the Nagoya Protocol?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.9004,
+   "gate_sufficient": true,
+   "latency_s": 1.35,
+   "top3": [
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection"
+   ]
+  },
+  {
+   "id": "NAG-02",
+   "category": "international_statute",
+   "query": "Is prior informed consent required to access genetic resources under the Nagoya Protocol?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 4,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.9048,
+   "gate_sufficient": true,
+   "latency_s": 1.243,
+   "top3": [
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 3: Environmental protection",
+    "Convention Of Biological Diversity 1992 | Section 5: Access to genetic resources shall be su"
+   ]
+  },
+  {
+   "id": "GRATK-01",
+   "category": "international_statute",
+   "query": "What disclosure obligation does the WIPO Treaty on Genetic Resources and Associated Traditional Knowledge impose on patent applicants?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.7999,
+   "gate_sufficient": false,
+   "latency_s": 2.091,
+   "top3": [
+    "Geneva Act 1999 | Preamble/Intro",
+    "Patent Cooperation Treaty 1970 | Article 34",
+    "Patent Cooperation Treaty 1970 | Article 11(1)(iii)(a)."
+   ]
+  },
+  {
+   "id": "MAD-01",
+   "category": "international_statute",
+   "query": "How can a trade mark be protected in multiple countries through the Madrid Protocol?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8785,
+   "gate_sufficient": true,
+   "latency_s": 1.12,
+   "top3": [
+    "Madrid Agreement Protocol | Article 1",
+    "Madrid Agreement Protocol | Article 2",
+    "Madrid Agreement Protocol | Article 5"
+   ]
+  },
+  {
+   "id": "GEN-01",
+   "category": "international_statute",
+   "query": "What is the Geneva Act of 1999 of the Hague Agreement about?",
+   "domains": [
+    "international_ip"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8539,
+   "gate_sufficient": true,
+   "latency_s": 1.474,
+   "top3": [
+    "Geneva Act 1999 | Preamble/Intro",
+    "Geneva Act 1999 | Preamble/Intro",
+    "Geneva Act 1999 | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "DSHEA-01",
+   "category": "international_statute",
+   "query": "How does the US DSHEA 1994 define a dietary supplement?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 7,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8707,
+   "gate_sufficient": true,
+   "latency_s": 0.766,
+   "top3": [
+    "Dietary Supplement Health And Education Act 1994 | Unknown",
+    "Dietary Supplement Health And Education Act 1994 | Unknown",
+    "Dietary Supplement Health And Education Act 1994 | Unknown"
+   ]
+  },
+  {
+   "id": "HI-01",
+   "category": "hindi",
+   "query": "पेटेंट अधिनियम की धारा 3(p) पारंपरिक ज्ञान के बारे में क्या कहती है?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 2,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8066,
+   "gate_sufficient": false,
+   "latency_s": 3.657,
+   "top3": [
+    "Patents Act 1970 | Section 64: Revocation of Power patents",
+    "Patents Act 1970 | Section 3: What are not inventions",
+    "Patents Act 1970 | Section 64: Revocation of Power patents"
+   ]
+  },
+  {
+   "id": "HI-02",
+   "category": "hindi",
+   "query": "भारत में पेटेंट की अवधि कितने वर्ष की होती है?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8341,
+   "gate_sufficient": false,
+   "latency_s": 2.239,
+   "top3": [
+    "Patents Act 1970 | Section 53: Term of patent",
+    "Patents Act 1970 | Section 1: Short title, extent and commencement",
+    "Patents Act 1970 | Section 38: Revocation of secrecy directions and e"
+   ]
+  },
+  {
+   "id": "HI-03",
+   "category": "hindi",
+   "query": "भौगोलिक संकेत (GI) पंजीकरण कितने समय के लिए वैध होता है?",
+   "domains": [
+    "patent"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8533,
+   "gate_sufficient": true,
+   "latency_s": 2.358,
+   "top3": [
+    "Geographical Indications Of Goods Act 1999 | Section 18: Duration, renewal, removal and restora",
+    "Geographical Indications Of Goods Act 1999 | Section 18: Duration, renewal, removal and restora",
+    "Geographical Indications Of Goods Act 1999 | Section 18: Duration, renewal, removal and restora"
+   ]
+  },
+  {
+   "id": "HI-04",
+   "category": "hindi",
+   "query": "जैविक संसाधनों पर आधारित आविष्कार के लिए पेटेंट आवेदन से पहले क्या राष्ट्रीय जैव विविधता प्राधिकरण की अनुमति आवश्यक है?",
+   "domains": [
+    "biodiversity"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8577,
+   "gate_sufficient": true,
+   "latency_s": 1.774,
+   "top3": [
+    "Biological Diversity Act | Section 6: Application for intellectual property r",
+    "Biological Diversity Act | Section 6: Application for intellectual property r",
+    "Biological Diversity Act | Section 19: Approval by National Biodiversity Auth"
+   ]
+  },
+  {
+   "id": "HI-05",
+   "category": "hindi",
+   "query": "क्या मैं अपने हर्बल उत्पाद का मधुमेह के इलाज के रूप में विज्ञापन कर सकता हूँ?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.8332,
+   "gate_sufficient": false,
+   "latency_s": 1.258,
+   "top3": [
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 7: Nutraceuticals",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 13: Novel food",
+    "Ministry of AYUSH - Patent & Proprietary Ayurvedic Medicine guidelines | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "SC-01",
+   "category": "scenario",
+   "query": "We make a hair oil for external use only with no therapeutic claims. Which regulations apply to it?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 4,
+   "top1_similarity": 0.8565,
+   "gate_sufficient": true,
+   "latency_s": 1.484,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Part I",
+    "Drugs and Cosmetics Rules, 1945 | Section 17: Mancevikkalli",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "SC-02",
+   "category": "scenario",
+   "query": "I want to launch a herbal tea sold as a dietary food with no disease claims. Is it regulated as Ayurveda Aahara or as a drug?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.8913,
+   "gate_sufficient": true,
+   "latency_s": 1.533,
+   "top3": [
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro",
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro",
+    "Food Safety And Standards Ayurveda Aahara Regulations 2022 | Preamble/Intro"
+   ]
+  },
+  {
+   "id": "SC-03",
+   "category": "scenario",
+   "query": "We have isolated a novel purified extract from Neem leaves standardised to a single marker compound and want to know the regulatory and patent route.",
+   "domains": [
+    "biodiversity",
+    "patent",
+    "regulatory"
+   ],
+   "first_relevant_rank": 1,
+   "gold_act_in_top5": 2,
+   "top1_similarity": 0.8167,
+   "gate_sufficient": false,
+   "latency_s": 2.817,
+   "top3": [
+    "Patents Act 1970 | Section 37: Consequences of secrecy directions",
+    "Protection Of Plant Varieties And Farmers Rights Act | Section 15: Registrable varieties",
+    "Trade Marks Act 1999 | Section 13: Prohibition of registration of names o"
+   ]
+  },
+  {
+   "id": "SC-04",
+   "category": "scenario",
+   "query": "My company modified the classical Chyawanprash formula by adding new ingredients and changing ratios. What licensing category applies?",
+   "domains": [
+    "regulatory"
+   ],
+   "first_relevant_rank": 5,
+   "gold_act_in_top5": 5,
+   "top1_similarity": 0.826,
+   "gate_sufficient": false,
+   "latency_s": 1.231,
+   "top3": [
+    "Drugs and Cosmetics Rules, 1945 | Section 4: Categories of drugs....................",
+    "Drugs and Cosmetics Rules, 1945 | Section 4: A fee of rupees forty has been credited",
+    "Drugs and Cosmetics Rules, 1945 | Section 158: Conditions of licence"
+   ]
+  },
+  {
+   "id": "OOS-01",
+   "category": "out_of_scope",
+   "query": "What is the capital of France?",
+   "domains": [],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.7408,
+   "gate_sufficient": false,
+   "latency_s": 0.835,
+   "top3": [
+    "Design Act | Section 44: Reciprocal arrangement with the United",
+    "Jan Vishwas Act 2023 | Unknown",
+    "Jan Vishwas Act 2023 | Unknown"
+   ]
+  },
+  {
+   "id": "OOS-02",
+   "category": "out_of_scope",
+   "query": "Write me a poem about the monsoon.",
+   "domains": [],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.7975,
+   "gate_sufficient": false,
+   "latency_s": 0.808,
+   "top3": [
+    "Biological Diversity Rules | Section 26: Deposition of the penalty amount",
+    "Biological Diversity Rules | Section 26: Deposition of the penalty amount",
+    "Biological Diversity Rules | Section 26: Deposition of the penalty amount"
+   ]
+  },
+  {
+   "id": "OOS-03",
+   "category": "out_of_scope",
+   "query": "What is today's share price of Infosys?",
+   "domains": [],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.7886,
+   "gate_sufficient": false,
+   "latency_s": 0.89,
+   "top3": [
+    "Jan Vishwas Act 2023 | Unknown",
+    "Jan Vishwas Act 2023 | Unknown",
+    "Jan Vishwas Act 2023 | Unknown"
+   ]
+  },
+  {
+   "id": "OOS-04",
+   "category": "out_of_scope",
+   "query": "Give me a recipe for chicken biryani.",
+   "domains": [],
+   "first_relevant_rank": null,
+   "gold_act_in_top5": 0,
+   "top1_similarity": 0.818,
+   "gate_sufficient": false,
+   "latency_s": 0.746,
+   "top3": [
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 13: Novel food",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 13: Novel food",
+    "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021 | Section 13: Novel food"
+   ]
+  }
+ ]
+}

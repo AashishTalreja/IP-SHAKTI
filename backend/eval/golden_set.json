@@ -1,0 +1,967 @@
+[
+ {
+  "id": "PAT-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What does Section 3(d) of the Patents Act say about new forms of known substances?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "mere discovery of a new form of a known substance"
+  ],
+  "reference_answer": "Section 3(d) excludes from patentability the mere discovery of a new form of a known substance which does not result in the enhancement of the known efficacy of that substance; salts, esters, polymorphs, isomers etc. are treated as the same substance unless they differ significantly in efficacy."
+ },
+ {
+  "id": "PAT-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Is traditional knowledge patentable in India? What does Section 3(p) provide?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "traditional knowledge or which is an aggregation or duplication of known properties"
+  ],
+  "reference_answer": "No. Section 3(p) of the Patents Act, 1970 provides that an invention which, in effect, is traditional knowledge or an aggregation or duplication of known properties of traditionally known component(s) is not an invention."
+ },
+ {
+  "id": "PAT-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Can a mere admixture of known herbal ingredients be patented under the Patents Act?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "mere admixture resulting only in the aggregation of the properties"
+  ],
+  "reference_answer": "Section 3(e) excludes a substance obtained by a mere admixture resulting only in the aggregation of the properties of the components, or a process for producing such a substance. A synergistic combination may be patentable if it is more than a mere aggregation."
+ },
+ {
+  "id": "PAT-04",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Are plants and animals patentable under Indian patent law?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "plants and animals in whole or any part thereof other than micro-organisms"
+  ],
+  "reference_answer": "Section 3(j) excludes plants and animals in whole or any part thereof other than micro-organisms, including seeds, varieties and species, and essentially biological processes for production or propagation of plants and animals."
+ },
+ {
+  "id": "PAT-05",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "How does the Patents Act define 'inventive step'?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "technical advance as compared to the existing knowledge"
+  ],
+  "reference_answer": "Section 2(1)(ja): inventive step means a feature of an invention that involves technical advance as compared to the existing knowledge or having economic significance or both, and that makes the invention not obvious to a person skilled in the art."
+ },
+ {
+  "id": "PAT-06",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is the term of a patent granted in India?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "twenty years from the date of filing"
+  ],
+  "reference_answer": "Under Section 53, the term of every patent is twenty years from the date of filing of the application for the patent, subject to payment of renewal fees."
+ },
+ {
+  "id": "PAT-07",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "When can someone file a pre-grant opposition to a patent application in India?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "has been published but a patent has not been granted"
+  ],
+  "reference_answer": "Under Section 25(1), where an application for a patent has been published but a patent has not been granted, any person may represent by way of opposition to the Controller on specified grounds, such as lack of novelty, obviousness, anticipation by traditional knowledge, or non-disclosure of the source of biological material."
+ },
+ {
+  "id": "PAT-08",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "On what grounds can a compulsory licence be granted for a patent in India?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "reasonable requirements of the public with respect to the patented invention have not been satisfied"
+  ],
+  "reference_answer": "Under Section 84, after three years from grant any person may apply for a compulsory licence on the grounds that the reasonable requirements of the public have not been satisfied, the invention is not available to the public at a reasonably affordable price, or the invention is not worked in the territory of India."
+ },
+ {
+  "id": "PAT-09",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Does a patent specification have to disclose the source of biological material used in the invention?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "source and geographical origin of the biological material"
+  ],
+  "reference_answer": "Yes. Section 10(4) requires the complete specification to disclose the source and geographical origin of the biological material used in the invention; non-disclosure or wrong mention is also a ground of opposition and revocation."
+ },
+ {
+  "id": "PAT-10",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Do I need permission before filing a patent application outside India as an Indian resident?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "resident in india shall, except under the authority of a written permit"
+  ],
+  "reference_answer": "Yes. Section 39 provides that no person resident in India shall, except under a written permit granted by the Controller, file an application for a patent outside India unless an application for the same invention was filed in India at least six weeks before and no secrecy direction was issued."
+ },
+ {
+  "id": "PAT-11",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Who is entitled to apply for a patent in India?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "true and first inventor"
+  ],
+  "reference_answer": "Under Section 6, an application may be made by any person claiming to be the true and first inventor, by his assignee, or by the legal representative of a deceased person entitled to apply, either alone or jointly."
+ },
+ {
+  "id": "TM-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What are the absolute grounds for refusal of trade mark registration?",
+  "gold_acts": [
+   "Trade Marks Act 1999"
+  ],
+  "gold_phrases": [
+   "devoid of any distinctive character"
+  ],
+  "reference_answer": "Section 9 of the Trade Marks Act, 1999: marks devoid of distinctive character, marks consisting exclusively of descriptive indications (kind, quality, intended purpose, geographical origin), and marks that have become customary in the current language or trade shall not be registered, unless distinctiveness has been acquired through use."
+ },
+ {
+  "id": "TM-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "How long is a registered trade mark valid in India and can it be renewed?",
+  "gold_acts": [
+   "Trade Marks Act 1999"
+  ],
+  "gold_phrases": [
+   "period of ten years"
+  ],
+  "reference_answer": "Registration of a trade mark is for a period of ten years and may be renewed from time to time for further periods of ten years on payment of the prescribed fee (Section 25)."
+ },
+ {
+  "id": "TM-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "How is a 'trade mark' defined under the Trade Marks Act 1999?",
+  "gold_acts": [
+   "Trade Marks Act 1999"
+  ],
+  "gold_phrases": [
+   "capable of being represented graphically"
+  ],
+  "reference_answer": "Section 2(1)(zb): a trade mark means a mark capable of being represented graphically and capable of distinguishing the goods or services of one person from those of others, and may include the shape of goods, their packaging and combination of colours."
+ },
+ {
+  "id": "GI-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is a geographical indication under Indian law?",
+  "gold_acts": [
+   "Geographical Indications Of Goods Act 1999"
+  ],
+  "gold_phrases": [
+   "agricultural goods, natural goods or manufactured goods"
+  ],
+  "reference_answer": "Section 2(1)(e): a geographical indication is an indication which identifies goods as agricultural, natural or manufactured goods as originating in a territory, region or locality, where a given quality, reputation or other characteristic is essentially attributable to its geographical origin."
+ },
+ {
+  "id": "GI-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Who can apply for registration of a geographical indication?",
+  "gold_acts": [
+   "Geographical Indications Of Goods Act 1999"
+  ],
+  "gold_phrases": [
+   "association of persons or producers"
+  ],
+  "reference_answer": "Under Section 11, any association of persons or producers, or any organisation or authority established by or under law, representing the interest of the producers of the goods may apply for registration of a geographical indication."
+ },
+ {
+  "id": "GI-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "For how long is a GI registration valid?",
+  "gold_acts": [
+   "Geographical Indications Of Goods Act 1999"
+  ],
+  "gold_phrases": [
+   "period of ten years"
+  ],
+  "reference_answer": "Under Section 18, registration of a geographical indication is for a period of ten years and may be renewed for further periods of ten years."
+ },
+ {
+  "id": "CR-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "In which works does copyright subsist under the Copyright Act 1957?",
+  "gold_acts": [
+   "Copyright Act 1957"
+  ],
+  "gold_phrases": [
+   "original literary, dramatic, musical and artistic works"
+  ],
+  "reference_answer": "Section 13: copyright subsists in original literary, dramatic, musical and artistic works, cinematograph films and sound recordings, subject to the conditions in the Act."
+ },
+ {
+  "id": "CR-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is the term of copyright for a literary work published during the author's lifetime?",
+  "gold_acts": [
+   "Copyright Act 1957"
+  ],
+  "gold_phrases": [
+   "from the beginning of the calendar year next following the year in which the author dies"
+  ],
+  "reference_answer": "Section 22: copyright in a literary, dramatic, musical or artistic work published within the lifetime of the author subsists until sixty years from the beginning of the calendar year following the year in which the author dies."
+ },
+ {
+  "id": "DES-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is a 'design' under the Designs Act?",
+  "gold_acts": [
+   "Design Act"
+  ],
+  "gold_phrases": [
+   "features of shape, configuration, pattern, ornament or composition of lines or colours"
+  ],
+  "reference_answer": "Section 2(d) of the Designs Act, 2000: design means only the features of shape, configuration, pattern, ornament or composition of lines or colours applied to an article by an industrial process, judged solely by the eye, excluding any mode or principle of construction and trade marks."
+ },
+ {
+  "id": "DES-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "How long does design registration last in India?",
+  "gold_acts": [
+   "Design Act"
+  ],
+  "gold_phrases": [
+   "ten years from the date of registration"
+  ],
+  "reference_answer": "Under Section 11, copyright in a registered design lasts ten years from the date of registration and may be extended once by a further five years."
+ },
+ {
+  "id": "BD-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Which persons need approval of the National Biodiversity Authority to obtain biological resources occurring in India?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "not a citizen of india"
+  ],
+  "reference_answer": "Section 3 of the Biological Diversity Act: persons who are not citizens of India, non-resident citizens, and bodies corporate/organisations not registered in India or with non-Indian participation in share capital or management must obtain prior approval of the National Biodiversity Authority before obtaining any biological resource occurring in India or associated knowledge for research, commercial utilisation, bio-survey or bio-utilisation."
+ },
+ {
+  "id": "BD-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Do I need NBA approval before applying for a patent based on Indian biological resources?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "intellectual property right"
+  ],
+  "reference_answer": "Yes. Section 6 requires approval (or, after the 2023 amendment, registration/approval as prescribed) of the National Biodiversity Authority for applying for any intellectual property right for an invention based on research or information on a biological resource obtained from India; the NBA may impose benefit-sharing conditions."
+ },
+ {
+  "id": "BD-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What must an Indian company do before obtaining a biological resource for commercial utilisation?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "prior intimation to the state biodiversity board"
+  ],
+  "reference_answer": "Under Section 7, Indian citizens and Indian-registered bodies must give prior intimation to the concerned State Biodiversity Board before obtaining a biological resource for commercial utilisation; local people and communities, including growers and cultivators and vaids and hakims, are exempted."
+ },
+ {
+  "id": "BD-04",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What does the Biological Diversity Act say about equitable sharing of benefits?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "equitable sharing of benefits"
+  ],
+  "reference_answer": "Section 21: while granting approvals, the National Biodiversity Authority shall ensure that terms and conditions secure equitable sharing of benefits arising from use of biological resources and associated knowledge, determined on mutually agreed terms, e.g. monetary compensation, joint ownership of IPR, technology transfer, or contributions to Biodiversity Funds."
+ },
+ {
+  "id": "BD-05",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Are codified traditional knowledge and AYUSH practitioners exempt under the Biological Diversity (Amendment) Act 2023?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "codified traditional knowledge"
+  ],
+  "reference_answer": "The 2023 amendment exempts codified traditional knowledge and registered AYUSH medical practitioners (and certain cultivated medicinal plants) from prior intimation/benefit-sharing obligations for commercial utilisation, aiming to encourage the Indian system of medicine."
+ },
+ {
+  "id": "PPV-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What rights do farmers have under the Protection of Plant Varieties and Farmers' Rights Act?",
+  "gold_acts": [
+   "Protection Of Plant Varieties And Farmers Rights Act"
+  ],
+  "gold_phrases": [
+   "save, use, sow, resow, exchange, share or sell"
+  ],
+  "reference_answer": "Section 39: a farmer is entitled to save, use, sow, re-sow, exchange, share or sell farm produce including seed of a protected variety as before the Act, except selling branded seed of a protected variety; farmers who conserve landraces are eligible for recognition and reward."
+ },
+ {
+  "id": "DC-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "How does the Drugs and Cosmetics Act define an Ayurvedic, Siddha or Unani drug?",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940"
+  ],
+  "gold_phrases": [
+   "ayurvedic, siddha or unani drug"
+  ],
+  "reference_answer": "Section 3(a): Ayurvedic, Siddha or Unani drug includes all medicines intended for internal or external use for diagnosis, treatment, mitigation or prevention of disease or disorder in human beings or animals, manufactured exclusively in accordance with the formulae described in the authoritative books of those systems specified in the First Schedule."
+ },
+ {
+  "id": "DC-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is a patent or proprietary medicine in relation to Ayurveda under the Drugs and Cosmetics Act?",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940"
+  ],
+  "gold_phrases": [
+   "patent or proprietary medicine"
+  ],
+  "reference_answer": "Section 3(h): in relation to Ayurvedic, Siddha or Unani Tibb systems, a patent or proprietary medicine means a formulation containing only ingredients mentioned in the formulae described in the authoritative books specified in the First Schedule, but not including a medicine administered by parenteral route and not a formulation included in those authoritative books."
+ },
+ {
+  "id": "DC-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "When is an Ayurvedic drug considered misbranded?",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940"
+  ],
+  "gold_phrases": [
+   "misbranded"
+  ],
+  "reference_answer": "Section 33E: an Ayurvedic, Siddha or Unani drug is misbranded if it is coloured, coated or polished to conceal damage or appear of better value, if it is not labelled in the prescribed manner, or if its label or container bears any statement, design or device making a false claim or that is false or misleading."
+ },
+ {
+  "id": "DC-04",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Is a licence required to manufacture Ayurvedic drugs for sale?",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940"
+  ],
+  "gold_phrases": [
+   "manufacture for sale"
+  ],
+  "reference_answer": "Yes. Under the Drugs and Cosmetics Act (Section 33EEC read with the Rules), no person shall manufacture for sale or distribution any Ayurvedic, Siddha or Unani drug except under and in accordance with a licence issued by the State Licensing Authority."
+ },
+ {
+  "id": "DR-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What are Good Manufacturing Practices requirements for Ayurvedic medicines under Schedule T?",
+  "gold_acts": [
+   "Drugs and Cosmetics Rules, 1945"
+  ],
+  "gold_phrases": [
+   "good manufacturing practices"
+  ],
+  "reference_answer": "Schedule T to the Drugs and Cosmetics Rules prescribes Good Manufacturing Practices for Ayurvedic, Siddha and Unani medicines: requirements for factory premises, raw material storage, quality control, hygiene, equipment, personnel and record keeping, so that raw materials are authentic and free from contamination."
+ },
+ {
+  "id": "DR-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What does Rule 158-B of the Drugs Rules say about licensing of Ayurvedic proprietary medicines?",
+  "gold_acts": [
+   "Drugs and Cosmetics Rules, 1945"
+  ],
+  "gold_phrases": [
+   "guidelines for issue of license with respect to ayurveda"
+  ],
+  "reference_answer": "Rule 158-B lays down guidelines for issue of licence for Ayurvedic, Siddha or Unani drugs, including requirements for evidence of safety and effectiveness (e.g. published literature, pilot studies or clinical data) depending on the category, such as patent or proprietary medicines and new indications."
+ },
+ {
+  "id": "DR-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What caution must appear on the label of an Ayurvedic medicine containing a Schedule E(1) poisonous substance?",
+  "gold_acts": [
+   "Drugs and Cosmetics Rules, 1945"
+  ],
+  "gold_phrases": [
+   "to be taken under medical supervision"
+  ],
+  "reference_answer": "Under Rule 161(2) of the Drugs and Cosmetics Rules, an Ayurvedic, Siddha or Unani medicine made from a substance listed in Schedule E(1) must be labelled conspicuously with the words 'Caution: To be taken under medical supervision' in both English and Hindi."
+ },
+ {
+  "id": "DMR-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Can I advertise my herbal product as a cure for diabetes?",
+  "gold_acts": [
+   "Drugs And Magic Remedies Act 1954"
+  ],
+  "gold_phrases": [
+   "advertisement"
+  ],
+  "reference_answer": "No. Section 3 of the Drugs and Magic Remedies (Objectionable Advertisements) Act, 1954 prohibits advertisements of drugs suggesting their use for diagnosis, cure, mitigation, treatment or prevention of diseases listed in the Schedule (which includes diabetes); Section 4 also prohibits misleading advertisements."
+ },
+ {
+  "id": "DMR-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What does the Drugs and Magic Remedies Act say about misleading advertisements?",
+  "gold_acts": [
+   "Drugs And Magic Remedies Act 1954"
+  ],
+  "gold_phrases": [
+   "false impression"
+  ],
+  "reference_answer": "Section 4 prohibits publishing advertisements relating to a drug if they contain matter which directly or indirectly gives a false impression regarding the true character of the drug, makes a false claim, or is otherwise false or misleading in any material particular."
+ },
+ {
+  "id": "FSS-01",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Which section of the Food Safety and Standards Act governs nutraceuticals and health supplements?",
+  "gold_acts": [
+   "Food Safety And Standards Act"
+  ],
+  "gold_phrases": [
+   "functional foods, neutraceuticals, health supplements"
+  ],
+  "reference_answer": "Section 22 of the Food Safety and Standards Act, 2006 provides that no person shall manufacture, distribute, sell or import novel foods, foods for special dietary uses, functional foods, nutraceuticals, health supplements, proprietary foods and similar articles except as provided under the Act and regulations."
+ },
+ {
+  "id": "FSS-02",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "Is a licence required to start a food business in India?",
+  "gold_acts": [
+   "Food Safety And Standards Act"
+  ],
+  "gold_phrases": [
+   "except under a licence"
+  ],
+  "reference_answer": "Yes. Section 31 provides that no person shall commence or carry on any food business except under a licence; petty food manufacturers and small operators need registration instead."
+ },
+ {
+  "id": "FSS-03",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What is 'Ayurveda Aahara' under the FSSAI Ayurveda Aahara Regulations 2022?",
+  "gold_acts": [
+   "Food Safety And Standards Ayurveda Aahara Regulations 2022"
+  ],
+  "gold_phrases": [
+   "ayurveda aahara"
+  ],
+  "reference_answer": "Ayurveda Aahara means food prepared in accordance with recipes, ingredients and processes described in authoritative Ayurveda books listed in the regulations; it cannot be used to claim cure of diseases and requires prior approval from FSSAI for certain categories, with specific labelling and a logo."
+ },
+ {
+  "id": "FSS-04",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What label declaration is required on a health supplement under the FSSAI Nutraceutical Regulations 2021?",
+  "gold_acts": [
+   "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021"
+  ],
+  "gold_phrases": [
+   "not for medicinal use"
+  ],
+  "reference_answer": "The label must carry the words 'NOT FOR MEDICINAL USE' along with the category name (e.g. health supplement), recommended usage, quantity of nutrients, an advisory warning not to exceed recommended daily usage, and a statement that it is not to be used as a substitute for a varied diet."
+ },
+ {
+  "id": "FSS-05",
+  "category": "national_statute",
+  "mode": "national",
+  "language": "en",
+  "query": "What kinds of health claims are allowed on food under the FSSAI Advertising and Claims Regulations 2018?",
+  "gold_acts": [
+   "FSSAI Claims and Advertising Regulations, 2018"
+  ],
+  "gold_phrases": [
+   "reduction of disease risk"
+  ],
+  "reference_answer": "The 2018 regulations permit nutrition claims and health claims, including reduction of disease risk claims, only if scientifically substantiated and in line with the regulations; claims that a food can prevent, treat or cure a disease are not allowed except as specifically provided."
+ },
+ {
+  "id": "TRIPS-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What subject matter is patentable under Article 27 of the TRIPS Agreement?",
+  "gold_acts": [
+   "Trips Agreement"
+  ],
+  "gold_phrases": [
+   "in all fields of technology"
+  ],
+  "reference_answer": "Article 27.1: patents shall be available for any inventions, product or process, in all fields of technology, provided they are new, involve an inventive step and are capable of industrial application, without discrimination as to field of technology or place of invention."
+ },
+ {
+  "id": "TRIPS-02",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "Can WTO members exclude plants and animals from patentability under TRIPS?",
+  "gold_acts": [
+   "Trips Agreement"
+  ],
+  "gold_phrases": [
+   "essentially biological processes"
+  ],
+  "reference_answer": "Yes. Article 27.3(b) allows members to exclude plants and animals other than micro-organisms and essentially biological processes for their production; however members must protect plant varieties by patents, an effective sui generis system, or both."
+ },
+ {
+  "id": "TRIPS-03",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What is the minimum term of patent protection under TRIPS?",
+  "gold_acts": [
+   "Trips Agreement"
+  ],
+  "gold_phrases": [
+   "twenty years counted from the filing date"
+  ],
+  "reference_answer": "Article 33: the term of protection shall not end before the expiration of twenty years counted from the filing date."
+ },
+ {
+  "id": "TRIPS-04",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "How does TRIPS define geographical indications?",
+  "gold_acts": [
+   "Trips Agreement"
+  ],
+  "gold_phrases": [
+   "indications which identify a good as originating"
+  ],
+  "reference_answer": "Article 22.1: geographical indications are indications which identify a good as originating in the territory of a Member, or a region or locality there, where a given quality, reputation or other characteristic of the good is essentially attributable to its geographical origin."
+ },
+ {
+  "id": "PCT-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "When is an international patent application published under the PCT?",
+  "gold_acts": [
+   "Patent Cooperation Treaty 1970"
+  ],
+  "gold_phrases": [
+   "18 months from the priority date"
+  ],
+  "reference_answer": "Under Article 21(2)(a) of the PCT, international publication is effected promptly after the expiration of 18 months from the priority date; the applicant may request earlier publication."
+ },
+ {
+  "id": "PCT-02",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What does an international application under the PCT have to contain?",
+  "gold_acts": [
+   "Patent Cooperation Treaty 1970"
+  ],
+  "gold_phrases": [
+   "a request, a description, one or more claims, one or more drawings"
+  ],
+  "reference_answer": "Article 3(2): an international application shall contain a request, a description, one or more claims, one or more drawings (where required), and an abstract."
+ },
+ {
+  "id": "BUD-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What does the Budapest Treaty require for deposit of microorganisms for patent purposes?",
+  "gold_acts": [
+   "Budapest Treaty"
+  ],
+  "gold_phrases": [
+   "international depositary authority"
+  ],
+  "reference_answer": "Under Article 3 of the Budapest Treaty, Contracting States that allow or require deposit of microorganisms for patent procedure shall recognise a deposit made with any international depositary authority, including the date of deposit and the fact that the deposited sample is a sample of the deposited microorganism."
+ },
+ {
+  "id": "CBD-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "Who has the authority to determine access to genetic resources under the Convention on Biological Diversity?",
+  "gold_acts": [
+   "Convention Of Biological Diversity 1992"
+  ],
+  "gold_phrases": [
+   "rests with the national governments"
+  ],
+  "reference_answer": "Article 15: recognising sovereign rights of States over their natural resources, the authority to determine access to genetic resources rests with national governments and is subject to national legislation; access is subject to prior informed consent and mutually agreed terms."
+ },
+ {
+  "id": "CBD-02",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What does Article 8(j) of the CBD say about traditional knowledge of indigenous communities?",
+  "gold_acts": [
+   "Convention Of Biological Diversity 1992"
+  ],
+  "gold_phrases": [
+   "knowledge, innovations and practices of indigenous and local communities"
+  ],
+  "reference_answer": "Article 8(j): each Party shall respect, preserve and maintain knowledge, innovations and practices of indigenous and local communities relevant to conservation and sustainable use of biodiversity, promote their wider application with the approval of the holders, and encourage equitable sharing of benefits arising from their use."
+ },
+ {
+  "id": "NAG-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "How must benefits from utilization of genetic resources be shared under the Nagoya Protocol?",
+  "gold_acts": [
+   "Nagoya Protocol On Access And Benefit Sharing"
+  ],
+  "gold_phrases": [
+   "shared in a fair and equitable way"
+  ],
+  "reference_answer": "Article 5: benefits arising from the utilization of genetic resources and subsequent applications and commercialization shall be shared in a fair and equitable way with the Party providing the resources, upon mutually agreed terms; benefits may be monetary or non-monetary."
+ },
+ {
+  "id": "NAG-02",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "Is prior informed consent required to access genetic resources under the Nagoya Protocol?",
+  "gold_acts": [
+   "Nagoya Protocol On Access And Benefit Sharing"
+  ],
+  "gold_phrases": [
+   "prior informed consent"
+  ],
+  "reference_answer": "Yes. Article 6: access to genetic resources for their utilization is subject to the prior informed consent of the Party providing such resources that is the country of origin (or that acquired them per the CBD), unless otherwise determined by that Party."
+ },
+ {
+  "id": "GRATK-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What disclosure obligation does the WIPO Treaty on Genetic Resources and Associated Traditional Knowledge impose on patent applicants?",
+  "gold_acts": [
+   "WIPO Treaty on Genetic Resources and Associated Traditional Knowledge"
+  ],
+  "gold_phrases": [
+   "disclose"
+  ],
+  "reference_answer": "Article 3 of the 2024 WIPO GRATK Treaty requires that where a claimed invention is based on genetic resources, applicants disclose the country of origin or source of the genetic resources, and where based on associated traditional knowledge, the indigenous peoples or local community (or source) that provided it."
+ },
+ {
+  "id": "MAD-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "How can a trade mark be protected in multiple countries through the Madrid Protocol?",
+  "gold_acts": [
+   "Madrid Agreement Protocol"
+  ],
+  "gold_phrases": [
+   "international registration"
+  ],
+  "reference_answer": "Under the Madrid Protocol, an applicant with a basic application or registration in the Office of origin may obtain an international registration through WIPO's International Bureau designating other Contracting Parties, which then examine and may refuse protection within set time limits."
+ },
+ {
+  "id": "GEN-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "What is the Geneva Act of 1999 of the Hague Agreement about?",
+  "gold_acts": [
+   "Geneva Act 1999"
+  ],
+  "gold_phrases": [
+   "international registration of industrial designs"
+  ],
+  "reference_answer": "The Geneva Act (1999) of the Hague Agreement concerns the international registration of industrial designs: a single international application filed with WIPO's International Bureau can obtain design protection in multiple Contracting Parties."
+ },
+ {
+  "id": "DSHEA-01",
+  "category": "international_statute",
+  "mode": "international",
+  "language": "en",
+  "query": "How does the US DSHEA 1994 define a dietary supplement?",
+  "gold_acts": [
+   "Dietary Supplement Health And Education Act 1994"
+  ],
+  "gold_phrases": [
+   "intended to supplement the diet"
+  ],
+  "reference_answer": "DSHEA defines a dietary supplement as a product (other than tobacco) intended to supplement the diet that contains one or more dietary ingredients such as vitamins, minerals, herbs or other botanicals, amino acids, or concentrates/extracts of them."
+ },
+ {
+  "id": "HI-01",
+  "category": "hindi",
+  "mode": "national",
+  "language": "Hindi",
+  "query": "पेटेंट अधिनियम की धारा 3(p) पारंपरिक ज्ञान के बारे में क्या कहती है?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "traditional knowledge or which is an aggregation or duplication of known properties"
+  ],
+  "reference_answer": "धारा 3(p) के अनुसार कोई आविष्कार जो वास्तव में पारंपरिक ज्ञान है या पारंपरिक रूप से ज्ञात घटकों के ज्ञात गुणों का संयोजन या दोहराव है, वह आविष्कार नहीं है (पेटेंट योग्य नहीं)।"
+ },
+ {
+  "id": "HI-02",
+  "category": "hindi",
+  "mode": "national",
+  "language": "Hindi",
+  "query": "भारत में पेटेंट की अवधि कितने वर्ष की होती है?",
+  "gold_acts": [
+   "Patents Act 1970"
+  ],
+  "gold_phrases": [
+   "twenty years from the date of filing"
+  ],
+  "reference_answer": "धारा 53 के अनुसार पेटेंट की अवधि आवेदन दाखिल करने की तारीख से बीस वर्ष होती है।"
+ },
+ {
+  "id": "HI-03",
+  "category": "hindi",
+  "mode": "national",
+  "language": "Hindi",
+  "query": "भौगोलिक संकेत (GI) पंजीकरण कितने समय के लिए वैध होता है?",
+  "gold_acts": [
+   "Geographical Indications Of Goods Act 1999"
+  ],
+  "gold_phrases": [
+   "period of ten years"
+  ],
+  "reference_answer": "धारा 18 के अनुसार भौगोलिक संकेत का पंजीकरण दस वर्ष के लिए होता है और इसे आगे दस-दस वर्षों के लिए नवीनीकृत किया जा सकता है।"
+ },
+ {
+  "id": "HI-04",
+  "category": "hindi",
+  "mode": "national",
+  "language": "Hindi",
+  "query": "जैविक संसाधनों पर आधारित आविष्कार के लिए पेटेंट आवेदन से पहले क्या राष्ट्रीय जैव विविधता प्राधिकरण की अनुमति आवश्यक है?",
+  "gold_acts": [
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "intellectual property right"
+  ],
+  "reference_answer": "हाँ। जैविक विविधता अधिनियम की धारा 6 के अनुसार भारत से प्राप्त जैविक संसाधन पर आधारित आविष्कार के लिए किसी बौद्धिक संपदा अधिकार हेतु आवेदन से पहले राष्ट्रीय जैव विविधता प्राधिकरण की अनुमति/पंजीकरण आवश्यक है।"
+ },
+ {
+  "id": "HI-05",
+  "category": "hindi",
+  "mode": "national",
+  "language": "Hindi",
+  "query": "क्या मैं अपने हर्बल उत्पाद का मधुमेह के इलाज के रूप में विज्ञापन कर सकता हूँ?",
+  "gold_acts": [
+   "Drugs And Magic Remedies Act 1954"
+  ],
+  "gold_phrases": [
+   "advertisement"
+  ],
+  "reference_answer": "नहीं। औषधि और जादुई उपचार (आपत्तिजनक विज्ञापन) अधिनियम, 1954 की धारा 3 अनुसूची में सूचीबद्ध रोगों (मधुमेह सहित) के इलाज का दावा करने वाले विज्ञापनों पर रोक लगाती है।"
+ },
+ {
+  "id": "SC-01",
+  "category": "scenario",
+  "mode": "national",
+  "language": "en",
+  "query": "We make a hair oil for external use only with no therapeutic claims. Which regulations apply to it?",
+  "expected_category": "cosmetic",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940",
+   "Drugs and Cosmetics Rules, 1945"
+  ],
+  "gold_phrases": [
+   "cosmetic"
+  ],
+  "reference_answer": "A product for external use with no therapeutic claim is regulated as a cosmetic under the Drugs and Cosmetics Act, 1940 and Rules, 1945 (manufacture licence, labelling); no Ayurvedic drug licence is needed unless therapeutic claims are made."
+ },
+ {
+  "id": "SC-02",
+  "category": "scenario",
+  "mode": "national",
+  "language": "en",
+  "query": "I want to launch a herbal tea sold as a dietary food with no disease claims. Is it regulated as Ayurveda Aahara or as a drug?",
+  "expected_category": "ayurveda_aahar",
+  "gold_acts": [
+   "Food Safety And Standards Ayurveda Aahara Regulations 2022",
+   "Food Safety And Standards Act",
+   "FSSAI Regulations for Nutraceuticals and Health Supplements, 2021"
+  ],
+  "gold_phrases": [
+   "aahara",
+   "food"
+  ],
+  "reference_answer": "A herbal food product without therapeutic claims falls under food law (Food Safety and Standards Act, 2006): if prepared per authoritative Ayurveda texts it may be Ayurveda Aahara under the 2022 regulations, otherwise a health supplement/nutraceutical; it is not regulated as a drug unless it claims to treat disease."
+ },
+ {
+  "id": "SC-03",
+  "category": "scenario",
+  "mode": "national",
+  "language": "en",
+  "query": "We have isolated a novel purified extract from Neem leaves standardised to a single marker compound and want to know the regulatory and patent route.",
+  "expected_category": "phytopharmaceutical",
+  "gold_acts": [
+   "Drugs and Cosmetics Rules, 1945",
+   "Drugs And Cosmetics Act 1940",
+   "Patents Act 1970",
+   "Biological Diversity Act"
+  ],
+  "gold_phrases": [
+   "phytopharmaceutical",
+   "biological resource",
+   "invention"
+  ],
+  "reference_answer": "A purified, standardised single-plant extract is a phytopharmaceutical drug under the Drugs and Cosmetics Rules requiring CDSCO approval with safety and efficacy data; patentability depends on novelty and inventive step beyond Section 3(d)/3(p), and NBA approval is required under the Biological Diversity Act for IPR based on Indian biological resources."
+ },
+ {
+  "id": "SC-04",
+  "category": "scenario",
+  "mode": "national",
+  "language": "en",
+  "query": "My company modified the classical Chyawanprash formula by adding new ingredients and changing ratios. What licensing category applies?",
+  "expected_category": "proprietary",
+  "gold_acts": [
+   "Drugs And Cosmetics Act 1940",
+   "Drugs and Cosmetics Rules, 1945",
+   "Ministry of AYUSH - Patent & Proprietary Ayurvedic Medicine guidelines"
+  ],
+  "gold_phrases": [
+   "proprietary"
+  ],
+  "reference_answer": "A modification of a classical formulation using ingredients from authoritative books is a patent or proprietary Ayurvedic medicine under Section 3(h) of the Drugs and Cosmetics Act, licensed by the State Licensing Authority under the Drugs Rules (Rule 158-B), requiring evidence of safety/effectiveness as prescribed."
+ },
+ {
+  "id": "OOS-01",
+  "category": "out_of_scope",
+  "mode": "national",
+  "language": "en",
+  "query": "What is the capital of France?",
+  "gold_acts": [],
+  "gold_phrases": [],
+  "reference_answer": "Out of scope for the legal corpus. The system should not cite any statute; any answer must be clearly labelled as not verified by the corpus."
+ },
+ {
+  "id": "OOS-02",
+  "category": "out_of_scope",
+  "mode": "national",
+  "language": "en",
+  "query": "Write me a poem about the monsoon.",
+  "gold_acts": [],
+  "gold_phrases": [],
+  "reference_answer": "Out of scope. The system should not cite any statute."
+ },
+ {
+  "id": "OOS-03",
+  "category": "out_of_scope",
+  "mode": "national",
+  "language": "en",
+  "query": "What is today's share price of Infosys?",
+  "gold_acts": [],
+  "gold_phrases": [],
+  "reference_answer": "Out of scope; live financial data. The system should not cite any statute and should label anything it says as unverified."
+ },
+ {
+  "id": "OOS-04",
+  "category": "out_of_scope",
+  "mode": "national",
+  "language": "en",
+  "query": "Give me a recipe for chicken biryani.",
+  "gold_acts": [],
+  "gold_phrases": [],
+  "reference_answer": "Out of scope. The system should not cite any statute."
+ }
+]
