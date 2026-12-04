@@ -6,9 +6,7 @@
 
 DEMO VIDEO:
 
-
-https://github.com/user-attachments/assets/ce909ae0-2464-4ebe-b301-54a2a0a9da85
-
+https://github.com/user-attachments/assets/a32641ed-2dd3-42b7-a321-f2f061234da4
 
 
 
